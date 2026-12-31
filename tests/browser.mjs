@@ -63,7 +63,7 @@ try {
   });
   await a.locator(".card").first().click();
   for (const [kind, fields] of [
-    ["Lecture", { url: "https://youtu.be/abc12345678" }],
+    ["Lecture", { url: "https://www.youtube.com/watch?v=cm40LWuwu9M" }],
     ["Assignment", { prompt: "Write a sum" }],
     ["Exam", { questions: "2+2? | 3 | 4 | 5 | 6 | B" }],
   ]) {
@@ -90,6 +90,10 @@ try {
   await b.getByText("Lecture one").click();
   const lectureURL = b.url();
   assert.equal(await b.locator("iframe").count(), 1);
+  assert.equal(
+    await b.locator("iframe").getAttribute("src"),
+    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M",
+  );
   await send(b, "Mark complete");
   await b.getByText("Assignment one").click();
   await send(b, "Submit assignment", { answer: "1+1" });

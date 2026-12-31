@@ -25,3 +25,7 @@ Run `npm test` and `npm run build`. For the browser test use a **fresh disposabl
 Unlisted YouTube URLs can be shared and continue working outside SSLLC. The open lecture page rechecks access every 30 seconds in active tabs. This offers no DRM, screen capture protection or independent video revocation. No private playlist import or shared Google credentials. Review YouTube terms before charging for courses. Never sell access to embedded YouTube playback.
 
 Use a staging environment with real lecture embeds and test device compatibility, recovery, backups, rate limiting at the edge, admin security and 500 concurrent sessions before launch. The current release loads lists in memory and needs pagination and load testing at scale. No automated emails, spreadsheet imports, video resume, timed exams, native apps or payment gateway.
+
+### Preflight before deployment
+
+Use `npm run check:env` from a trusted machine with the intended .env.local. This read-only check verifies the database name, connectivity, and active super admin without printing secrets. On first setup, bootstrap the admin and run the check again. This does not test connectivity from Vercel or grant database access. Only MONGODB_URI is required at runtime. YouTube iframe playback needs no API key. The sample lecture is a browser test fixture only and is never published automatically.
