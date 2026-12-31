@@ -11,12 +11,19 @@ const browser = await chromium.launch({
 const root = "http://127.0.0.1:3000/";
 const email = "student" + Date.now() + "@example.org",
   password = randomBytes(16).toString("hex");
-async function page() {
-  const p = await browser.newPage();
+async function page(options = {}) {
+  const p = await browser.newPage(options);
   p.setDefaultTimeout(5000);
   await p.route("**/*", (r) => {
     const url = r.request().url();
     if (url.startsWith(root)) return r.continue();
+    // Stub only the external player; its viewport must match the app's frame.
+    if (url.startsWith("https://www.youtube-nocookie.com/embed/")) {
+      return r.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;width:100%;height:100%}main{height:100%;width:100%;background:#1f2937;color:white;display:grid;place-items:center;font:14px system-ui}</style><main>Embedded player layout fixture</main>',
+      });
+    }
     if (url.startsWith("https://i.ytimg.com/vi/cm40LWuwu9M/")) {
       if (process.env.THUMBNAIL_FIXTURE)
         return r.fulfill({
@@ -193,6 +200,99 @@ try {
     await b.locator("iframe").getAttribute("src"),
     "https://www.youtube-nocookie.com/embed/cm40LWuwu9M?rel=0&playsinline=1",
   );
+  // Test fresh mobile navigation, touch layout, and orientation changes.
+  const mobile = await page({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+    storageState: await b.context().storageState(),
+  });
+  await mobile.goto(lectureURL);
+  for (const [width, height] of [
+    [320, 640],
+    [360, 800],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await mobile.setViewportSize({ width, height });
+    await mobile.waitForFunction(() => {
+      const frame = document.querySelector(".player-frame");
+      const iframe = frame.querySelector("iframe");
+      const f = frame.getBoundingClientRect(),
+        i = iframe.getBoundingClientRect();
+      return (
+        Math.abs(f.width - i.width) < 1 &&
+        Math.abs(f.height - i.height) < 1 &&
+        Math.abs(f.left - i.left) < 1 &&
+        Math.abs(f.top - i.top) < 1 &&
+        i.width >= 200 &&
+        i.height >= 200
+      );
+    });
+    assert.ok(
+      await mobile.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "Mobile lecture must not overflow",
+    );
+    const player = mobile.locator(".player-frame iframe");
+    const box = await player.boundingBox();
+    const inner = await player.contentFrame().locator("main").boundingBox();
+    assert.ok(
+      Math.abs(box.width - inner.width) < 2 &&
+        Math.abs(box.height - inner.height) < 2,
+      "Embedded document fills the iframe",
+    );
+    if (width <= 780) {
+      assert.ok(
+        await mobile.evaluate(() => {
+          const nav = document.querySelector(".student-shell nav");
+          const viewport = nav.getBoundingClientRect();
+          return [...nav.querySelectorAll("a")].every((a) => {
+            const r = a.getBoundingClientRect();
+            return (
+              r.left >= viewport.left - 1 &&
+              r.right <= viewport.right + 1 &&
+              r.height >= 44
+            );
+          });
+        }),
+        "All student navigation links must fit without clipping",
+      );
+      assert.ok(
+        await mobile
+          .getByRole("button", { name: "Mark complete" })
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.height >= 44 &&
+              Math.abs(
+                r.width -
+                  el.closest(".completion-action").getBoundingClientRect()
+                    .width,
+              ) < 1
+            );
+          }),
+        "Completion button must fill its row and be touch-friendly",
+      );
+    }
+    console.log(
+      "Player viewport",
+      width,
+      height,
+      Math.round(box.width),
+      Math.round(box.height),
+    );
+  }
+  if (out)
+    await mobile.screenshot({
+      path: join(out, "SSLLC-Mobile-Lecture-Layout.png"),
+      fullPage: true,
+    });
+  await mobile.close();
   await send(b, "Mark complete");
   assert.equal(await b.locator(".curriculum a[aria-current=page]").count(), 1);
   await b

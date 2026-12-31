@@ -30,6 +30,8 @@ export default function Watch({ item, video, user, title }) {
       <div className="player-frame">
         <iframe
           title={title || "Course lecture"}
+          width={640}
+          height={360}
           allowFullScreen
           allow="encrypted-media; fullscreen; picture-in-picture"
           src={youtubeEmbedUrl(video)}

@@ -405,13 +405,6 @@ article form {
 summary {
   color: #3052b3;
 }
-iframe {
-  width: 100%;
-  aspect-ratio: 16/9;
-  border: 0;
-  border-radius: 10px;
-  margin-top: 16px;
-}
 .option input {
   width: auto;
 }
@@ -928,20 +921,38 @@ progress::-moz-progress-bar {
 }
 .lecture-media {
   width: 100%;
+  min-width: 0;
 }
+/* Give mobile browsers an explicit, stable iframe viewport. YouTube requires
+   at least 200 × 200 CSS pixels, even when a 16:9 box would be shorter. */
 .player-frame {
-  aspect-ratio: 16/9;
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 10px;
   background: #0b111c;
 }
 .player-frame iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
+  min-width: 0;
+  min-height: 200px;
+  aspect-ratio: auto;
   border: 0;
   margin: 0;
-  border-radius: 0;
+  padding: 0;
+}
+@supports not (aspect-ratio: 16 / 9) {
+  .player-frame::before {
+    content: "";
+    display: block;
+    padding-top: 56.25%;
+  }
 }
 .player-meta {
   display: flex;
@@ -1147,9 +1158,6 @@ progress::-moz-progress-bar {
 .course-intro .primary-link {
   margin-top: 3px;
 }
-iframe {
-  min-width: 0;
-}
 article,
 form,
 details {
@@ -1246,11 +1254,58 @@ p[role="status"] {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+  /* Keep all six student destinations visible on narrow phones. Admin's
+     longer navigation remains independently scrollable. */
+  .student-shell > aside nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .student-shell > aside nav a {
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 3px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .student-shell > aside nav a svg {
+    width: 15px;
+    height: 15px;
+  }
+  .student-shell .lesson-page-header {
+    display: none;
+  }
+  .student-shell .lesson-main {
+    padding-top: 12px;
+  }
   .lesson-detail {
     padding: 12px;
   }
   .lesson-heading {
     margin-bottom: 12px;
+  }
+  .lecture-media {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+  }
+  .player-frame {
+    border-radius: 0;
+  }
+  .player-meta {
+    padding-inline: 12px;
+  }
+  .completion-action,
+  .completion-action form.inline,
+  .completion-action button {
+    width: 100%;
+  }
+  .completion-action button {
+    min-height: 44px;
+  }
+  .notes-panel summary {
+    min-height: 32px;
   }
   .lesson-navigation {
     gap: 8px;
@@ -1270,6 +1325,13 @@ p[role="status"] {
   }
   .player-meta {
     font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .student-shell > aside nav a {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

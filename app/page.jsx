@@ -654,31 +654,33 @@ export default async function Page({ searchParams }) {
           <div className="course-workspace">
             <div className="learning-column">
               {lesson}
-              <div className="lesson-navigation">
-                {lessonIndex > 0 ? (
-                  <a href={itemHref(items[lessonIndex - 1])}>
-                    <ChevronLeft size={18} />
-                    <div>
-                      <small>Previous</small>
-                      <strong>{items[lessonIndex - 1].title}</strong>
-                    </div>
-                  </a>
-                ) : (
-                  <span />
-                )}
-                {lessonIndex < items.length - 1 && (
-                  <a
-                    className="next-lesson"
-                    href={itemHref(items[lessonIndex + 1])}
-                  >
-                    <div>
-                      <small>Next</small>
-                      <strong>{items[lessonIndex + 1].title}</strong>
-                    </div>
-                    <ChevronRight size={18} />
-                  </a>
-                )}
-              </div>
+              {items.length > 1 && (
+                <div className="lesson-navigation">
+                  {lessonIndex > 0 ? (
+                    <a href={itemHref(items[lessonIndex - 1])}>
+                      <ChevronLeft size={18} />
+                      <div>
+                        <small>Previous</small>
+                        <strong>{items[lessonIndex - 1].title}</strong>
+                      </div>
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                  {lessonIndex < items.length - 1 && (
+                    <a
+                      className="next-lesson"
+                      href={itemHref(items[lessonIndex + 1])}
+                    >
+                      <div>
+                        <small>Next</small>
+                        <strong>{items[lessonIndex + 1].title}</strong>
+                      </div>
+                      <ChevronRight size={18} />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
             {curriculum}
           </div>
@@ -893,7 +895,7 @@ export default async function Page({ searchParams }) {
     );
   }
   return (
-    <div className="shell">
+    <div className={a ? "shell admin-shell" : "shell student-shell"}>
       <aside>
         {brand}
         <nav>
@@ -920,8 +922,12 @@ export default async function Page({ searchParams }) {
           inline
         />
       </aside>
-      <main>
-        <header className="portal-header">
+      <main
+        className={tab === "Courses" && selected ? "lesson-main" : undefined}
+      >
+        <header
+          className={`portal-header${tab === "Courses" && selected ? " lesson-page-header" : ""}`}
+        >
           <div className="header-title">
             <span>{a ? "Admin portal" : "Student portal"}</span>
             <h2>{tab}</h2>
