@@ -1,0 +1,12 @@
+import "./style.css";
+export const metadata = {
+  title: "SSLLC · Learning portal",
+  robots: { index: false, follow: false },
+};
+export default function Root({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
