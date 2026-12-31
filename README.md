@@ -33,3 +33,7 @@ Use a staging environment with real lecture embeds and test device compatibility
 ### Preflight before deployment
 
 Use `npm run check:env` from a trusted machine with the intended .env.local. This read-only check verifies the database name, connectivity, and active super admin without printing secrets. On first setup, bootstrap the admin and run the check again. This does not test connectivity from Vercel or grant database access. Only MONGODB_URI is required at runtime. YouTube iframe playback needs no API key. The sample lecture is a browser test fixture only and is never published automatically.
+
+### Lecture previews
+
+Course cards and lesson lists request thumbnail images through an authenticated route that validates active enrollment. Only the static YouTube thumbnail is fetched by SSLLC; the video stream is still served by YouTube. The lecture player uses the supported `rel=0` and `playsinline=1` parameters. YouTube's recommendation controls cannot be removed through its supported embed configuration; related recommendations may still appear from the same channel. The selected lecture's ID remains visible to the browser and the thumbnail endpoint cannot revoke videos on YouTube itself.

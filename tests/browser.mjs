@@ -1,6 +1,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 if (!process.env.MONGODB_URI?.endsWith("/ssllc_test"))
   throw Error("Use an isolated ssllc_test database");
 const browser = await chromium.launch({
@@ -12,9 +14,25 @@ const email = "student" + Date.now() + "@example.org",
 async function page() {
   const p = await browser.newPage();
   p.setDefaultTimeout(5000);
-  await p.route("**/*", (r) =>
-    r.request().url().startsWith(root) ? r.continue() : r.abort(),
-  );
+  await p.route("**/*", (r) => {
+    const url = r.request().url();
+    if (url.startsWith(root)) return r.continue();
+    if (url.startsWith("https://i.ytimg.com/vi/cm40LWuwu9M/")) {
+      if (process.env.THUMBNAIL_FIXTURE)
+        return r.fulfill({
+          path: process.env.THUMBNAIL_FIXTURE,
+          contentType: "image/jpeg",
+        });
+      return r.fulfill({
+        contentType: "image/png",
+        body: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jAokAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      });
+    }
+    return r.abort();
+  });
   return p;
 }
 async function send(p, button, fields = {}) {
@@ -58,8 +76,9 @@ try {
   await send(a, "Create student", { name: "Student Tester", email, password });
   await go(a, "Courses");
   await send(a, "Create course", {
-    title: "Mathematics",
-    description: "Algebra and geometry",
+    title: "Marathi Language Proficiency",
+    description:
+      "Prepare for language proficiency exams with structured essay lessons and practice.",
   });
   await a.locator(".card").first().click();
   for (const [kind, fields] of [
@@ -68,14 +87,41 @@ try {
     ["Exam", { questions: "2+2? | 3 | 4 | 5 | 6 | B" }],
   ]) {
     await a.getByText("+ " + kind, { exact: true }).click();
+    if (kind === "Lecture") {
+      await a.locator('input[name="url"]').fill(fields.url);
+      await a.locator(".url-preview img").waitFor();
+      assert.equal(
+        await a.locator(".url-preview img").getAttribute("src"),
+        "https://i.ytimg.com/vi/cm40LWuwu9M/hqdefault.jpg",
+      );
+    }
     await send(a, "Add " + kind.toLowerCase(), {
-      module: "Introduction",
-      title: kind + " one",
+      module: "Essay writing",
+      title:
+        kind === "Lecture"
+          ? "Marathi essay writing · Part 1"
+          : kind === "Assignment"
+            ? "Practice essay"
+            : "Knowledge check",
       ...fields,
     });
   }
+  const thumbnailPath = await a
+    .locator(".curriculum img")
+    .first()
+    .getAttribute("src");
+  assert.match(thumbnailPath, /^\/thumbnail\/[a-f0-9-]+$/);
   await login(s);
+  assert.equal(
+    (await s.request.get(root.slice(0, -1) + thumbnailPath)).status(),
+    403,
+  );
   assert.equal(await s.locator(".card").count(), 0);
+  assert.equal(await s.locator(".thumbnail img").count(), 0);
+  assert.ok(
+    !(await s.content()).includes("cm40LWuwu9M"),
+    "Unenrolled student must not receive thumbnail or video IDs",
+  );
   await go(a, "Enrollments");
   await send(a, "Grant or extend access", {
     student: true,
@@ -85,19 +131,79 @@ try {
   await login(b);
   await s.reload();
   await s.getByText("Welcome back").waitFor();
+  const thumb = b.locator(".course-card img").first();
+  await thumb.waitFor();
+  assert.equal(await thumb.getAttribute("src"), thumbnailPath);
+  assert.equal(
+    (await b.request.get(root.slice(0, -1) + thumbnailPath)).status(),
+    200,
+  );
+  assert.ok(
+    !(await b.content()).includes("cm40LWuwu9M"),
+    "Course cards must not expose YouTube IDs",
+  );
+  await b.waitForFunction(() =>
+    [...document.querySelectorAll(".course-card img")].every(
+      (img) => img.complete && img.naturalWidth > 0,
+    ),
+  );
+  const out = process.env.PREVIEW_DIR;
+  if (out) {
+    await mkdir(out, { recursive: true });
+    await b.setViewportSize({ width: 1440, height: 900 });
+    await b.screenshot({ path: join(out, "SSLLC-Course-Cards.png") });
+  }
   await b.locator(".card").first().click();
-
-  await b.getByText("Lecture one").click();
+  await b.locator(".curriculum img").waitFor();
+  assert.equal(
+    await b.locator(".curriculum img").getAttribute("src"),
+    thumbnailPath,
+  );
+  assert.ok(
+    !(await b.content()).includes("cm40LWuwu9M"),
+    "Course overview must not expose YouTube IDs",
+  );
+  if (out) {
+    await b.waitForFunction(() =>
+      [...document.querySelectorAll(".thumbnail img")].every(
+        (img) => img.complete && img.naturalWidth > 0,
+      ),
+    );
+    await b.screenshot({ path: join(out, "SSLLC-Course-Preview.png") });
+    await b.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await b.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "Mobile layout must not overflow",
+    );
+    await b.screenshot({
+      path: join(out, "SSLLC-Mobile-Preview.png"),
+      fullPage: true,
+    });
+    await b.setViewportSize({ width: 1440, height: 900 });
+  }
+  await b
+    .locator(".curriculum")
+    .getByText("Marathi essay writing · Part 1", { exact: true })
+    .click();
   const lectureURL = b.url();
   assert.equal(await b.locator("iframe").count(), 1);
   assert.equal(
     await b.locator("iframe").getAttribute("src"),
-    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M",
+    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M?rel=0&playsinline=1",
   );
   await send(b, "Mark complete");
-  await b.getByText("Assignment one").click();
+  assert.equal(await b.locator(".curriculum a[aria-current=page]").count(), 1);
+  await b
+    .locator(".curriculum")
+    .getByText("Practice essay", { exact: true })
+    .click();
   await send(b, "Submit assignment", { answer: "1+1" });
-  await b.getByText("Exam one").click();
+  await b
+    .locator(".curriculum")
+    .getByText("Knowledge check", { exact: true })
+    .click();
   await b.getByLabel("4", { exact: true }).check();
   await send(b, "Submit exam");
   await go(a, "Review");
@@ -109,7 +215,13 @@ try {
   await b.getByText("Certificate of completion").waitFor();
   await send(a, "Revoke access");
   await b.goto(lectureURL);
+  assert.equal(
+    (await b.request.get(root.slice(0, -1) + thumbnailPath)).status(),
+    403,
+  );
   assert.equal(await b.locator("iframe").count(), 0);
+  assert.equal(await b.locator(".thumbnail img").count(), 0);
+  assert.ok(!(await b.content()).includes("cm40LWuwu9M"));
   assert.equal(
     (
       await b.request.get(

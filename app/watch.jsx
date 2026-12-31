@@ -1,34 +1,45 @@
 "use client";
 import { useEffect } from "react";
-export default function Watch({ item, video, user }) {
+import { ShieldCheck } from "lucide-react";
+import { youtubeEmbedUrl } from "../lib/rules.mjs";
+
+export default function Watch({ item, video, user, title }) {
   useEffect(() => {
+    let active = true;
     async function check() {
       try {
         const r = await fetch("/check?item=" + item, {
           cache: "no-store",
           signal: AbortSignal.timeout(8000),
         });
-        if (!r.ok) location.replace("/");
+        if (active && !r.ok) location.replace("/");
       } catch {
-        location.replace("/");
+        if (active) location.replace("/");
       }
     }
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
     return () => {
+      active = false;
       clearInterval(timer);
       window.removeEventListener("focus", check);
     };
   }, [item]);
   return (
-    <>
-      <iframe
-        title="Course lecture"
-        allowFullScreen
-        allow="encrypted-media; fullscreen"
-        src={"https://www.youtube-nocookie.com/embed/" + video}
-      />
-      <p>SSLLC · Student reference {user.slice(0, 8)}</p>
-    </>
+    <div className="lecture-media">
+      <div className="player-frame">
+        <iframe
+          title={title || "Course lecture"}
+          allowFullScreen
+          allow="encrypted-media; fullscreen; picture-in-picture"
+          src={youtubeEmbedUrl(video)}
+        />
+      </div>
+      <div className="player-meta">
+        <ShieldCheck size={16} aria-hidden="true" />
+        <span>SSLLC session · {user.slice(0, 8)}</span>
+        <span className="source-label">Video via YouTube</span>
+      </div>
+    </div>
   );
 }

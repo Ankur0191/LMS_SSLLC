@@ -27,3 +27,12 @@ test("no certificate for empty or incomplete course", () => {
   assert.ok(!complete([{ _id: "a" }], [{ item: "b", passed: true }]));
   assert.ok(complete([{ _id: "a" }], [{ item: "a", passed: true }]));
 });
+
+test("YouTube playback limits recommendations and validates video IDs", async () => {
+  const { youtubeEmbedUrl } = await import("../lib/rules.mjs");
+  assert.equal(
+    youtubeEmbedUrl("cm40LWuwu9M"),
+    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M?rel=0&playsinline=1",
+  );
+  assert.equal(youtubeEmbedUrl("invalid?rel=1"), undefined);
+});

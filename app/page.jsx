@@ -14,13 +14,20 @@ import {
   Activity,
   PlayCircle,
   LibraryBig,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Play,
+  Plus,
+  Clock3,
+  ChevronDown,
 } from "lucide-react";
 import { db } from "../lib/store.mjs";
 import { current } from "../lib/session";
 import { complete, allowed } from "../lib/rules.mjs";
 import { run } from "./actions";
-import { redirect } from "next/navigation";
 import Watch from "./watch";
+import { Thumbnail, LectureUrlField } from "./thumbnail";
 const date = (d) =>
   d.toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -191,62 +198,113 @@ export default async function Page({ searchParams }) {
       {pick("course", "Course", courses)}
     </>
   );
+  const itemHref = (i) => "/?tab=Courses&course=" + i.course + "&item=" + i._id;
   const cards = (
     <div className="grid">
-      {courses.map((x, i) => {
+      {courses.map((x) => {
         const content = rows.filter((y) => y.course === x._id);
+        const lecture = content.find((y) => y.kind === "Lecture");
         const done = content.filter((y) => result(y)?.passed).length;
+        const enrollment = active.find((g) => g.course === x._id);
         return (
           <a
-            className="card"
+            className="card course-card"
             key={x._id}
             href={"/?tab=Courses&course=" + x._id}
           >
-            <div className={"cover c" + (i % 3)}>
-              <BookOpen />
-              <ArrowUpRight />
-            </div>
+            <Thumbnail itemId={lecture?._id} title={lecture?.title} />
             <section>
+              <div className="course-meta">
+                <span>
+                  <BookOpen size={14} /> {content.length}{" "}
+                  {content.length === 1 ? "item" : "items"}
+                </span>
+                {a ? (
+                  <span>
+                    {active.filter((g) => g.course === x._id).length} enrolled
+                  </span>
+                ) : (
+                  <span>
+                    <Clock3 size={14} />{" "}
+                    {enrollment ? date(enrollment.expires) : "Expired"}
+                  </span>
+                )}
+              </div>
               <h3>{x.title}</h3>
-              <p>{x.description}</p>
-              {a ? (
-                <small>
-                  {content.length} lessons ·{" "}
-                  {active.filter((g) => g.course === x._id).length} enrolled
-                </small>
-              ) : (
-                <>
-                  <progress max={content.length || 1} value={done} />
-                  <p>
-                    {done} of {content.length} completed · Until{" "}
-                    {date(active.find((g) => g.course === x._id).expires)}
-                  </p>
-                </>
+              <p className="course-description">{x.description}</p>
+              {!a && (
+                <div className="progress-block">
+                  <div>
+                    <span>Course progress</span>
+                    <b>
+                      {content.length
+                        ? Math.round((done / content.length) * 100)
+                        : 0}
+                      %
+                    </b>
+                  </div>
+                  <progress
+                    aria-label="Course progress"
+                    max={content.length || 1}
+                    value={done}
+                  />
+                </div>
               )}
+              <div className="course-cta">
+                {a
+                  ? "Manage course"
+                  : done === 0
+                    ? "Start learning"
+                    : done === content.length
+                      ? "Review course"
+                      : "Continue learning"}
+                <ArrowUpRight size={16} />
+              </div>
             </section>
           </a>
         );
       })}
     </div>
   );
-  const link = (i) => (
-    <a
-      className="line"
-      key={i._id}
-      href={"/?tab=Courses&course=" + i.course + "&item=" + i._id}
-    >
-      {i.kind === "Lecture" ? <PlayCircle /> : <ClipboardCheck />}
-      <div>
-        <small>
-          {tab === "Assessments" ? title(i.course) : i.module} · {i.kind}
-        </small>
-        <h3>{i.title}</h3>
-      </div>
-      <span>
-        {result(i)?.passed ? "Completed" : result(i) ? "Review" : "Open"} ↗
-      </span>
-    </a>
-  );
+  const link = (i, sequence) => {
+    const isCurrent = selected?._id === i._id;
+    const status = result(i);
+    return (
+      <a
+        className={"line lesson-link" + (isCurrent ? " current-lesson" : "")}
+        aria-current={isCurrent ? "page" : undefined}
+        key={i._id}
+        href={itemHref(i)}
+      >
+        {i.kind === "Lecture" ? (
+          <Thumbnail itemId={i._id} title={i.title} compact />
+        ) : (
+          <div className="assessment-icon">
+            <ClipboardCheck size={20} />
+          </div>
+        )}
+        <div className="lesson-link-text">
+          <small>
+            {sequence !== undefined ? "Lesson " + sequence + " · " : ""}
+            {tab === "Assessments" ? title(i.course) + " · " : ""}
+            {i.kind}
+          </small>
+          <h3>{i.title}</h3>
+          {status?.passed ? (
+            <span className="lesson-state completed">
+              <CheckCircle2 size={13} />
+              Completed
+            </span>
+          ) : status ? (
+            <span className="lesson-state">Submitted</span>
+          ) : isCurrent ? (
+            <span className="lesson-state current">Now viewing</span>
+          ) : null}
+        </div>
+        <ChevronRight size={16} className="lesson-arrow" aria-hidden="true" />
+      </a>
+    );
+  };
   let view;
   if (tab === "Overview") {
     const news = await all(
@@ -269,19 +327,49 @@ export default async function Page({ searchParams }) {
         };
     view = (
       <>
-        <div className="banner">
-          <small>{a ? "Administration" : "Learning dashboard"}</small>
-          <h1>Welcome, {u.name.split(" ")[0]}</h1>
-          <div className="stats">
-            {Object.entries(stats).map(([k, v]) => (
-              <div key={k}>
-                <b>{v}</b>
-                {k}
-              </div>
-            ))}
+        <div className="welcome-row">
+          <div>
+            <h1>Welcome, {u.name.split(" ")[0]}</h1>
+            <p>
+              {a
+                ? "Manage your academy and student access."
+                : "Pick up where you left off."}
+            </p>
           </div>
+          {a && (
+            <a className="primary-link" href="/?tab=Courses">
+              <Plus size={17} /> Manage courses
+            </a>
+          )}
         </div>
-        <h2>{a ? "Manage courses" : "My courses"}</h2>
+        <div className="dashboard-stats">
+          {Object.entries(stats).map(([k, v], index) => {
+            const MetricIcon = (
+              a
+                ? [Users, BookOpen, ShieldCheck]
+                : [BookOpen, CheckCircle2, ClipboardCheck]
+            )[index];
+            return (
+              <article className="stat-card" key={k}>
+                <div className="stat-icon">
+                  <MetricIcon size={20} />
+                </div>
+                <div>
+                  <small>{k}</small>
+                  <b>{v}</b>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <div className="section-heading">
+          <h2>{a ? "Your courses" : "My courses"}</h2>
+          {courses.length > 0 && (
+            <a href="/?tab=Courses">
+              View all <ChevronRight size={15} />
+            </a>
+          )}
+        </div>
         {courses.length ? (
           cards
         ) : (
@@ -348,16 +436,25 @@ export default async function Page({ searchParams }) {
   if (tab === "Courses" && !course)
     view = (
       <>
-        {a &&
-          form(
-            "course",
-            "Create course",
-            {},
-            <>
-              {field("title", "Course title")}
-              {area("description", "Description")}
-            </>,
-          )}
+        {a && (
+          <details
+            className="creation-panel"
+            open={courses.length === 0 || undefined}
+          >
+            <summary>
+              <Plus size={18} /> Create a new course <ChevronDown size={16} />
+            </summary>
+            {form(
+              "course",
+              "Create course",
+              {},
+              <>
+                {field("title", "Course title")}
+                {area("description", "Description")}
+              </>,
+            )}
+          </details>
+        )}
         {courses.length ? cards : <Empty>No courses yet.</Empty>}
       </>
     );
@@ -369,15 +466,27 @@ export default async function Page({ searchParams }) {
         values = { item: i._id };
       const note = await d.collection("notes").findOne({ _id: u._id + i._id });
       lesson = (
-        <article>
-          <small>
-            {i.module} · {i.kind}
-          </small>
-          <h2>{i.title}</h2>
+        <article className="lesson-detail">
+          <div className="lesson-heading">
+            <small>
+              {i.module} / {i.kind}
+            </small>
+            <h2>{i.title}</h2>
+          </div>
           {i.kind === "Lecture" && (
             <>
-              <Watch video={i.video} item={i._id} user={u._id} />
-              {!a && !r?.passed && form("finish", "Mark complete", values)}
+              <Watch
+                key={i._id}
+                video={i.video}
+                item={i._id}
+                user={u._id}
+                title={i.title}
+              />
+              {!a && !r?.passed && (
+                <div className="completion-action">
+                  {form("finish", "Mark complete", values)}
+                </div>
+              )}
             </>
           )}
           {i.kind === "Assignment" && (
@@ -437,23 +546,74 @@ export default async function Page({ searchParams }) {
             </>
           )}
           {r?.passed && <p role="status">Completed</p>}
-          {!a &&
-            form(
-              "note",
-              "Save notes",
-              values,
-              area("text", "Private notes", {
-                defaultValue: note?.text,
-                required: false,
-              }),
-            )}
+          {!a && (
+            <details className="notes-panel">
+              <summary>
+                Private notes <ChevronDown size={16} />
+              </summary>
+              {form(
+                "note",
+                "Save notes",
+                values,
+                area("text", "Your notes", {
+                  defaultValue: note?.text,
+                  required: false,
+                }),
+              )}
+            </details>
+          )}
         </article>
       );
     }
+    const modules = new Map();
+    for (const i of items) {
+      const name = i.module || "Course content";
+      if (!modules.has(name)) modules.set(name, []);
+      modules.get(name).push(i);
+    }
+    const finished = items.filter((i) => result(i)?.passed).length;
+    const lessonIndex = items.findIndex((i) => i._id === selected?._id);
+    const curriculum = (
+      <section className="curriculum" aria-label="Course content">
+        <div className="curriculum-header">
+          <h2>Course content</h2>
+          <small>
+            {items.length} {items.length === 1 ? "item" : "items"}
+            {!a && " · " + finished + " completed"}
+          </small>
+          {!a && items.length > 0 && (
+            <progress
+              max={items.length}
+              value={finished}
+              aria-label="Course progress"
+            />
+          )}
+        </div>
+        {items.length ? (
+          Array.from(modules, ([name, lessons]) => (
+            <div className="module-group" key={name}>
+              <h3>
+                {name} <span>{lessons.length}</span>
+              </h3>
+              {lessons.map((i) => link(i, items.indexOf(i) + 1))}
+            </div>
+          ))
+        ) : (
+          <Empty>No lessons yet.</Empty>
+        )}
+      </section>
+    );
     view = (
       <>
-        <a href={base}>← All courses</a>
-        <h2>{course.title}</h2>
+        <div className="course-heading">
+          <a className="back-link" href={base}>
+            <ChevronLeft size={17} /> All courses
+          </a>
+          <div>
+            <h1>{course.title}</h1>
+            {!selected && <p>{course.description}</p>}
+          </div>
+        </div>
         {a && (
           <div className="add">
             {["Lecture", "Assignment", "Exam"].map((kind) => (
@@ -467,7 +627,7 @@ export default async function Page({ searchParams }) {
                     {field("module", "Module")}
                     {field("title", "Title")}
                     {kind === "Lecture" ? (
-                      field("url", "YouTube URL", "url")
+                      <LectureUrlField />
                     ) : kind === "Assignment" ? (
                       area("prompt", "Instructions")
                     ) : (
@@ -490,14 +650,81 @@ export default async function Page({ searchParams }) {
             ))}
           </div>
         )}
-        {lesson}
-        {items.length ? items.map(link) : <Empty>No lessons yet.</Empty>}
+        {lesson ? (
+          <div className="course-workspace">
+            <div className="learning-column">
+              {lesson}
+              <div className="lesson-navigation">
+                {lessonIndex > 0 ? (
+                  <a href={itemHref(items[lessonIndex - 1])}>
+                    <ChevronLeft size={18} />
+                    <div>
+                      <small>Previous</small>
+                      <strong>{items[lessonIndex - 1].title}</strong>
+                    </div>
+                  </a>
+                ) : (
+                  <span />
+                )}
+                {lessonIndex < items.length - 1 && (
+                  <a
+                    className="next-lesson"
+                    href={itemHref(items[lessonIndex + 1])}
+                  >
+                    <div>
+                      <small>Next</small>
+                      <strong>{items[lessonIndex + 1].title}</strong>
+                    </div>
+                    <ChevronRight size={18} />
+                  </a>
+                )}
+              </div>
+            </div>
+            {curriculum}
+          </div>
+        ) : (
+          <div className="course-overview-layout">
+            <div className="course-intro">
+              <Thumbnail
+                itemId={items.find((i) => i.kind === "Lecture")?._id}
+                title={items.find((i) => i.kind === "Lecture")?.title}
+              />
+              <div className="course-intro-actions">
+                <div>
+                  <strong>
+                    {items.length} {items.length === 1 ? "item" : "items"} in
+                    this course
+                  </strong>
+                  {!a && <p>{finished} completed</p>}
+                </div>
+                {items.length > 0 && (
+                  <a
+                    className="primary-link"
+                    href={itemHref(
+                      (!a && items.find((i) => !result(i)?.passed)) || items[0],
+                    )}
+                  >
+                    <Play size={16} />
+                    {a
+                      ? "Open first lesson"
+                      : finished > 0 && finished < items.length
+                        ? "Continue learning"
+                        : finished === 0
+                          ? "Start learning"
+                          : "Review course"}
+                  </a>
+                )}
+              </div>
+            </div>
+            {curriculum}
+          </div>
+        )}
       </>
     );
   }
   if (tab === "Assessments")
     view = rows.some((i) => i.kind !== "Lecture") ? (
-      rows.filter((i) => i.kind !== "Lecture").map(link)
+      rows.filter((i) => i.kind !== "Lecture").map((i) => link(i))
     ) : (
       <Empty>No assessments yet.</Empty>
     );
@@ -673,6 +900,7 @@ export default async function Page({ searchParams }) {
           {Object.entries(menu).map(([key, Icon]) => (
             <a
               className={tab === key ? "active" : ""}
+              aria-current={tab === key ? "page" : undefined}
               key={key}
               href={"/?tab=" + key}
             >
@@ -693,8 +921,11 @@ export default async function Page({ searchParams }) {
         />
       </aside>
       <main>
-        <header>
-          <h2>{tab}</h2>
+        <header className="portal-header">
+          <div className="header-title">
+            <span>{a ? "Admin portal" : "Student portal"}</span>
+            <h2>{tab}</h2>
+          </div>
           <a href="/?tab=Account">
             <span>{a ? "Super admin" : u.name}</span>
             <b>{u.name[0]}</b>
