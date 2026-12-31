@@ -9,6 +9,10 @@ Next.js App Router, React, MongoDB Node driver. Node 24 and a dedicated MongoDB 
 3. Set `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters locally. Run `npm run bootstrap` against the intended database once, then remove both admin values. Repeating the command does not reset the account.
 4. Run `npm run dev`, or `npm run build && npm start` for production. Expose the production application over HTTPS. The runtime needs only MONGODB_URI as a secret. On Vercel select the Next.js preset, Node 24 and add the secret via project settings. Never use NEXT_PUBLIC for credentials.
 
+## First production sign-in on Vercel
+
+Instead of running the CLI bootstrap, set MONGODB_URI, ADMIN_EMAIL and ADMIN_PASSWORD (14–128 characters) in Production and deploy. Allow the deployment network in Atlas. Sign in once using the configured credentials. The server creates the administrator only when the users collection is empty and the credentials match. Preview deployments cannot use this path. Remove ADMIN_PASSWORD and ADMIN_EMAIL from Vercel and redeploy after the first successful login. Changing these variables never resets an existing password.
+
 ## Workflow
 
 - Create a student under Students. Deliver credentials privately and have the student change the password under Account. Sessions last 12 hours. A new sign-in replaces the previous session on the next server check.

@@ -1,4 +1,5 @@
 "use server";
+import { loginAccount } from "../lib/first-login.mjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -44,9 +45,10 @@ export async function run(op, back, data) {
         limit.count <= 10,
         "Too many attempts. Try again in 10 minutes.",
       );
-      const account = await users.findOne({ email: address, active: true });
+      const supplied = z.string().max(128).parse(f.password);
+      const account = await loginAccount(users, address, supplied);
       requireValue(
-        await matches(z.string().max(128).parse(f.password), account?.secret),
+        await matches(supplied, account?.secret),
         "Incorrect email or password.",
       );
       const raw = token();
@@ -361,7 +363,9 @@ export async function run(op, back, data) {
           ? "Check the required fields and input formats."
           : e.code === 11000
             ? "This record already exists or is complete."
-            : "Unable to save. Check the connection and retry.";
+            : op === "login"
+              ? "Sign-in is temporarily unavailable. Contact your administrator."
+              : "Unable to save. Check the connection and retry.";
     if (!(e instanceof Invalid || e instanceof z.ZodError))
       console.error("SSLLC action", op, e.name, e.code);
     target +=
