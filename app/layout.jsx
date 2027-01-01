@@ -1,4 +1,5 @@
 import "./style.css";
+import "./portal.css";
 export const metadata = {
   title: "SSLLC · Learning portal",
   robots: { index: false, follow: false },

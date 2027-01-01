@@ -27,6 +27,8 @@ import { current } from "../lib/session";
 import { complete, allowed } from "../lib/rules.mjs";
 import { run } from "./actions";
 import Watch from "./watch";
+import PortalShell from "./portal-shell";
+import RecordList from "./record-list";
 import { Thumbnail, LectureUrlField } from "./thumbnail";
 const date = (d) =>
   d.toLocaleDateString("en-IN", {
@@ -57,14 +59,24 @@ const pass = field("password", "New password", "password", {
   placeholder: "At least 12 characters",
   autoComplete: "new-password",
 });
-function Form({ op, back = "/", children, label, values = {}, inline }) {
+function Form({
+  op,
+  back = "/",
+  children,
+  label,
+  values = {},
+  inline,
+  buttonAriaLabel,
+}) {
   return (
     <form className={inline ? "inline" : ""} action={run.bind(null, op, back)}>
       {Object.entries(values).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       {children}
-      <button>{label}</button>
+      <button aria-label={buttonAriaLabel} title={buttonAriaLabel}>
+        {label}
+      </button>
     </form>
   );
 }
@@ -199,73 +211,70 @@ export default async function Page({ searchParams }) {
     </>
   );
   const itemHref = (i) => "/?tab=Courses&course=" + i.course + "&item=" + i._id;
-  const cards = (
-    <div className="grid">
-      {courses.map((x) => {
-        const content = rows.filter((y) => y.course === x._id);
-        const lecture = content.find((y) => y.kind === "Lecture");
-        const done = content.filter((y) => result(y)?.passed).length;
-        const enrollment = active.find((g) => g.course === x._id);
-        return (
-          <a
-            className="card course-card"
-            key={x._id}
-            href={"/?tab=Courses&course=" + x._id}
-          >
-            <Thumbnail itemId={lecture?._id} title={lecture?.title} />
-            <section>
-              <div className="course-meta">
-                <span>
-                  <BookOpen size={14} /> {content.length}{" "}
-                  {content.length === 1 ? "item" : "items"}
-                </span>
-                {a ? (
-                  <span>
-                    {active.filter((g) => g.course === x._id).length} enrolled
-                  </span>
-                ) : (
-                  <span>
-                    <Clock3 size={14} />{" "}
-                    {enrollment ? date(enrollment.expires) : "Expired"}
-                  </span>
-                )}
+  const courseCards = courses.map((x) => {
+    const content = rows.filter((y) => y.course === x._id);
+    const lecture = content.find((y) => y.kind === "Lecture");
+    const done = content.filter((y) => result(y)?.passed).length;
+    const enrollment = active.find((g) => g.course === x._id);
+    return (
+      <a
+        className="card course-card"
+        key={x._id}
+        href={"/?tab=Courses&course=" + x._id}
+      >
+        <Thumbnail itemId={lecture?._id} title={lecture?.title} />
+        <section>
+          <div className="course-meta">
+            <span>
+              <BookOpen size={14} /> {content.length}{" "}
+              {content.length === 1 ? "item" : "items"}
+            </span>
+            {a ? (
+              <span>
+                {active.filter((g) => g.course === x._id).length} enrolled
+              </span>
+            ) : (
+              <span>
+                <Clock3 size={14} />{" "}
+                {enrollment ? date(enrollment.expires) : "Expired"}
+              </span>
+            )}
+          </div>
+          <h3>{x.title}</h3>
+          <p className="course-description">{x.description}</p>
+          {!a && (
+            <div className="progress-block">
+              <div>
+                <span>Course progress</span>
+                <b>
+                  {content.length
+                    ? Math.round((done / content.length) * 100)
+                    : 0}
+                  %
+                </b>
               </div>
-              <h3>{x.title}</h3>
-              <p className="course-description">{x.description}</p>
-              {!a && (
-                <div className="progress-block">
-                  <div>
-                    <span>Course progress</span>
-                    <b>
-                      {content.length
-                        ? Math.round((done / content.length) * 100)
-                        : 0}
-                      %
-                    </b>
-                  </div>
-                  <progress
-                    aria-label="Course progress"
-                    max={content.length || 1}
-                    value={done}
-                  />
-                </div>
-              )}
-              <div className="course-cta">
-                {a
-                  ? "Manage course"
-                  : done === 0
-                    ? "Start learning"
-                    : done === content.length
-                      ? "Review course"
-                      : "Continue learning"}
-                <ArrowUpRight size={16} />
-              </div>
-            </section>
-          </a>
-        );
-      })}
-    </div>
-  );
+              <progress
+                aria-label="Course progress"
+                max={content.length || 1}
+                value={done}
+              />
+            </div>
+          )}
+          <div className="course-cta">
+            {a
+              ? "Manage course"
+              : done === 0
+                ? "Start learning"
+                : done === content.length
+                  ? "Review course"
+                  : "Continue learning"}
+            <ArrowUpRight size={16} />
+          </div>
+        </section>
+      </a>
+    );
+  });
+  const cards = <div className="grid">{courseCards}</div>;
   const link = (i, sequence) => {
     const isCurrent = selected?._id === i._id;
     const status = result(i);
@@ -336,11 +345,32 @@ export default async function Page({ searchParams }) {
                 : "Pick up where you left off."}
             </p>
           </div>
-          {a && (
-            <a className="primary-link" href="/?tab=Courses">
-              <Plus size={17} /> Manage courses
-            </a>
-          )}
+          <div className="welcome-actions">
+            {a ? (
+              <>
+                <a className="secondary-link" href="/?tab=Students">
+                  <Users size={17} /> Students
+                </a>
+                <a className="primary-link" href="/?tab=Courses">
+                  <Plus size={17} /> Manage courses
+                </a>
+              </>
+            ) : courses.length > 0 ? (
+              <a
+                className="primary-link"
+                href={
+                  rows.find((i) => !result(i)?.passed)
+                    ? itemHref(rows.find((i) => !result(i)?.passed))
+                    : "/?tab=Courses"
+                }
+              >
+                <Play size={16} />{" "}
+                {rows.some((i) => !result(i)?.passed)
+                  ? "Continue learning"
+                  : "My courses"}
+              </a>
+            ) : null}
+          </div>
         </div>
         <div className="dashboard-stats">
           {Object.entries(stats).map(([k, v], index) => {
@@ -401,37 +431,80 @@ export default async function Page({ searchParams }) {
   }
   if (tab === "Students")
     view = (
-      <>
-        {form(
-          "student",
-          "Create student",
-          {},
-          <>
-            {field("name", "Full name")}
-            {field("email", "Email", "email")}
-            {pass}
-          </>,
-        )}
-        {students.map((s) => (
-          <article key={s._id}>
-            <h3>{s.name}</h3>
-            <p>
-              {s.email} · {s.active ? "Active" : "Suspended"} ·{" "}
-              {s.until > new Date() ? "Signed in" : "Signed out"}
-            </p>
-            {form(
-              s.active ? "disable" : "enable",
-              s.active ? "Suspend" : "Activate",
-              { student: s._id },
-            )}
-            {form("kick", "Force logout", { student: s._id })}
-            <details>
-              <summary>Reset password</summary>
-              {form("reset", "Reset and sign out", { student: s._id }, pass)}
-            </details>
-          </article>
-        ))}
-      </>
+      <div className="management-layout">
+        <section className="management-form">
+          <div className="management-form-heading">
+            <span className="stat-icon">
+              <Users size={20} />
+            </span>
+            <div>
+              <h2>Add a student</h2>
+              <p>Create an account, then grant course access.</p>
+            </div>
+          </div>
+          {form(
+            "student",
+            "Create student",
+            {},
+            <>
+              {field("name", "Full name")}
+              {field("email", "Email", "email")}
+              {pass}
+            </>,
+          )}
+        </section>
+        <RecordList
+          heading="Student directory"
+          items={students.map((s) => ({
+            id: s._id,
+            search: [s.name, s.email, s.active ? "active" : "suspended"].join(
+              " ",
+            ),
+            content: (
+              <article className="record-card">
+                <div className="record-card-heading">
+                  <div>
+                    <h3>{s.name}</h3>
+                    <p>{s.email}</p>
+                  </div>
+                  <span
+                    className={
+                      "status-chip " +
+                      (s.active ? "status-success" : "status-muted")
+                    }
+                  >
+                    {s.active ? "Active" : "Suspended"}
+                  </span>
+                </div>
+                <p className="record-meta">
+                  {s.until > new Date() ? "Signed in" : "Signed out"}
+                </p>
+                <div className="record-actions">
+                  {form(
+                    s.active ? "disable" : "enable",
+                    s.active ? "Suspend" : "Activate",
+                    { student: s._id },
+                  )}
+                  {form("kick", "Force logout", { student: s._id })}
+                </div>
+                <details className="record-details">
+                  <summary>
+                    Reset password <ChevronDown size={15} />
+                  </summary>
+                  {form(
+                    "reset",
+                    "Reset and sign out",
+                    { student: s._id },
+                    pass,
+                  )}
+                </details>
+              </article>
+            ),
+          }))}
+          placeholder="Search students by name or email"
+          empty="No student accounts yet."
+        />
+      </div>
     );
   if (tab === "Courses" && !course)
     view = (
@@ -455,7 +528,21 @@ export default async function Page({ searchParams }) {
             )}
           </details>
         )}
-        {courses.length ? cards : <Empty>No courses yet.</Empty>}
+        <RecordList
+          heading={a ? "Course library" : "Available courses"}
+          items={courses.map((x, index) => ({
+            id: x._id,
+            search: x.title + " " + x.description,
+            content: courseCards[index],
+          }))}
+          placeholder="Search courses"
+          empty={
+            a
+              ? "No courses yet. Create a course to get started."
+              : "No active enrollments. Contact your administrator."
+          }
+          layout="grid"
+        />
       </>
     );
   if (tab === "Courses" && course) {
@@ -615,40 +702,48 @@ export default async function Page({ searchParams }) {
           </div>
         </div>
         {a && (
-          <div className="add">
-            {["Lecture", "Assignment", "Exam"].map((kind) => (
-              <details key={kind}>
-                <summary>+ {kind}</summary>
-                {form(
-                  "item",
-                  "Add " + kind.toLowerCase(),
-                  { kind, course: course._id },
-                  <>
-                    {field("module", "Module")}
-                    {field("title", "Title")}
-                    {kind === "Lecture" ? (
-                      <LectureUrlField />
-                    ) : kind === "Assignment" ? (
-                      area("prompt", "Instructions")
-                    ) : (
-                      <>
-                        {field("threshold", "Pass mark (%)", "number", {
-                          min: 1,
-                          max: 100,
-                          defaultValue: 60,
-                        })}
-                        {area(
-                          "questions",
-                          "One line per question · Question | A | B | C | D | Correct letter",
-                          { placeholder: "2 + 2? | 3 | 4 | 5 | 6 | B" },
-                        )}
-                      </>
-                    )}
-                  </>,
-                )}
-              </details>
-            ))}
-          </div>
+          <section className="course-builder">
+            <div className="section-heading">
+              <div>
+                <h2>Course builder</h2>
+                <p>Add lectures, assignments and exams to this course.</p>
+              </div>
+            </div>
+            <div className="add">
+              {["Lecture", "Assignment", "Exam"].map((kind) => (
+                <details key={kind}>
+                  <summary>+ {kind}</summary>
+                  {form(
+                    "item",
+                    "Add " + kind.toLowerCase(),
+                    { kind, course: course._id },
+                    <>
+                      {field("module", "Module")}
+                      {field("title", "Title")}
+                      {kind === "Lecture" ? (
+                        <LectureUrlField />
+                      ) : kind === "Assignment" ? (
+                        area("prompt", "Instructions")
+                      ) : (
+                        <>
+                          {field("threshold", "Pass mark (%)", "number", {
+                            min: 1,
+                            max: 100,
+                            defaultValue: 60,
+                          })}
+                          {area(
+                            "questions",
+                            "One line per question · Question | A | B | C | D | Correct letter",
+                            { placeholder: "2 + 2? | 3 | 4 | 5 | 6 | B" },
+                          )}
+                        </>
+                      )}
+                    </>,
+                  )}
+                </details>
+              ))}
+            </div>
+          </section>
         )}
         {lesson ? (
           <div className="course-workspace">
@@ -725,75 +820,185 @@ export default async function Page({ searchParams }) {
     );
   }
   if (tab === "Assessments")
-    view = rows.some((i) => i.kind !== "Lecture") ? (
-      rows.filter((i) => i.kind !== "Lecture").map((i) => link(i))
-    ) : (
-      <Empty>No assessments yet.</Empty>
+    view = (
+      <RecordList
+        heading="Assignments and exams"
+        placeholder="Search assessments"
+        empty="No assessments yet."
+        items={rows
+          .filter((i) => i.kind !== "Lecture")
+          .map((i) => ({
+            id: i._id,
+            search: [i.title, title(i.course), i.kind].join(" "),
+            content: link(i),
+          }))}
+      />
     );
   if (tab === "Enrollments")
     view = (
-      <>
-        {form(
-          "grant",
-          "Grant or extend access",
-          {},
-          <>
-            {pair}
-            {field("day", "Access through (IST)", "date")}
-          </>,
-        )}
-        {grants.map((g) => {
-          const list = rows.filter((i) => i.course === g.course),
-            res = results.filter((r) => r.student === g.student),
-            v = { student: g.student, course: g.course };
-          return (
-            <article key={String(g._id)}>
-              <h3>
-                {person(g.student)} · {title(g.course)}
-              </h3>
-              <p>
-                {allowed(g) ? "Active" : g.revoked ? "Revoked" : "Expired"} ·{" "}
-                {date(g.expires)} ·{" "}
-                {
-                  list.filter((i) =>
-                    res.some((r) => r.item === i._id && r.passed),
-                  ).length
-                }
-                /{list.length} completed
-              </p>
-              {allowed(g) && form("revoke", "Revoke access", v)}
-              {allowed(g) &&
-                complete(list, res) &&
-                form("issue", "Issue certificate", v)}
-            </article>
-          );
-        })}
-      </>
+      <div className="management-layout">
+        <section className="management-form">
+          <div className="management-form-heading">
+            <span className="stat-icon">
+              <ShieldCheck size={20} />
+            </span>
+            <div>
+              <h2>Course access</h2>
+              <p>Choose a student, course and expiration date.</p>
+            </div>
+          </div>
+          {form(
+            "grant",
+            "Grant or extend access",
+            {},
+            <>
+              {pair}
+              {field("day", "Access through (IST)", "date")}
+            </>,
+          )}
+        </section>
+        <RecordList
+          heading="Enrollments"
+          placeholder="Search student, course or status"
+          empty="No enrollments yet."
+          items={grants.map((g) => {
+            const list = rows.filter((i) => i.course === g.course);
+            const res = results.filter((r) => r.student === g.student);
+            const v = { student: g.student, course: g.course };
+            const status = allowed(g)
+              ? "Active"
+              : g.revoked
+                ? "Revoked"
+                : "Expired";
+            const done = list.filter((i) =>
+              res.some((r) => r.item === i._id && r.passed),
+            ).length;
+            return {
+              id: String(g._id),
+              search: [person(g.student), title(g.course), status].join(" "),
+              content: (
+                <article className="record-card">
+                  <div className="record-card-heading">
+                    <div>
+                      <h3>{person(g.student)}</h3>
+                      <p>{title(g.course)}</p>
+                    </div>
+                    <span
+                      className={
+                        "status-chip " +
+                        (allowed(g) ? "status-success" : "status-muted")
+                      }
+                    >
+                      {status}
+                    </span>
+                  </div>
+                  <div className="record-meta">
+                    Access through {date(g.expires)}
+                  </div>
+                  <div className="progress-block">
+                    <div>
+                      <span>Course progress</span>
+                      <b>
+                        {done}/{list.length}
+                      </b>
+                    </div>
+                    <progress
+                      aria-label="Course progress"
+                      max={list.length || 1}
+                      value={done}
+                    />
+                  </div>
+                  <div className="record-actions">
+                    {allowed(g) && form("revoke", "Revoke access", v)}
+                    {allowed(g) &&
+                      complete(list, res) &&
+                      form("issue", "Issue certificate", v)}
+                  </div>
+                </article>
+              ),
+            };
+          })}
+        />
+      </div>
     );
   if (tab === "Payments") {
     const pay = await all("payments", {}, { sort: { created: -1 } });
+    const total = pay.reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100;
     view = (
       <>
-        <h2>
-          ₹{pay.reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100}{" "}
-          received
-        </h2>
-        {form(
-          "payment",
-          "Record offline payment",
-          {},
-          <>
-            {pair}
-            {field("amount", "Amount (₹)", "number", { min: 0.01, step: 0.01 })}
-            {field("reference", "Receipt reference")}
-          </>,
-        )}
-        {pay.map((x) => (
-          <article key={String(x._id)}>
-            {person(x.student)} · {title(x.course)} · ₹{x.amount} ·{" "}
-            {x.reference} · {date(x.created)}
-          </article>
-        ))}
+        <article className="revenue-summary">
+          <span className="stat-icon">
+            <Wallet size={22} />
+          </span>
+          <div>
+            <small>Total offline payments</small>
+            <h2>
+              {total.toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+              })}
+            </h2>
+            <p>
+              {pay.length} recorded {pay.length === 1 ? "payment" : "payments"}
+            </p>
+          </div>
+        </article>
+        <div className="management-layout">
+          <section className="management-form">
+            <div className="management-form-heading">
+              <span className="stat-icon">
+                <Wallet size={20} />
+              </span>
+              <div>
+                <h2>Record a payment</h2>
+                <p>Log an offline payment and its receipt reference.</p>
+              </div>
+            </div>
+            {form(
+              "payment",
+              "Record offline payment",
+              {},
+              <>
+                {pair}
+                {field("amount", "Amount (₹)", "number", {
+                  min: 0.01,
+                  step: 0.01,
+                })}
+                {field("reference", "Receipt reference")}
+              </>,
+            )}
+          </section>
+          <RecordList
+            heading="Payment history"
+            placeholder="Search student, course or receipt"
+            empty="No payments recorded yet."
+            items={pay.map((x) => ({
+              id: String(x._id),
+              search: [person(x.student), title(x.course), x.reference].join(
+                " ",
+              ),
+              content: (
+                <article className="record-card">
+                  <div className="record-card-heading">
+                    <div>
+                      <h3>{person(x.student)}</h3>
+                      <p>{title(x.course)}</p>
+                    </div>
+                    <strong className="record-amount">
+                      {x.amount.toLocaleString("en-IN", {
+                        style: "currency",
+                        currency: "INR",
+                      })}
+                    </strong>
+                  </div>
+                  <p className="record-meta">
+                    {x.reference} · {date(x.created)}
+                  </p>
+                </article>
+              ),
+            }))}
+          />
+        </div>
       </>
     );
   }
@@ -802,68 +1007,153 @@ export default async function Page({ searchParams }) {
       answer: { $exists: true },
       passed: false,
     });
-    view = pending.length ? (
-      pending.map((x) => (
-        <article key={x._id}>
-          <h3>
-            {person(x.student)} · {rows.find((i) => i._id === x.item)?.title}
-          </h3>
-          <p>{x.answer}</p>
-          {form(
-            "grade",
-            "Save review",
-            { work: x._id, created: x.created.toISOString() },
-            <>
-              {area("feedback", "Feedback", { defaultValue: x.feedback })}
-              <select name="result">
-                <option value="pass">Pass</option>
-                <option value="retry">Request revision</option>
-              </select>
-            </>,
-          )}
-        </article>
-      ))
-    ) : (
-      <Empty>No assignments awaiting review.</Empty>
+    view = (
+      <RecordList
+        heading="Assignments awaiting review"
+        placeholder="Search student or assignment"
+        empty="No assignments awaiting review."
+        items={pending.map((x) => ({
+          id: x._id,
+          search: [
+            person(x.student),
+            rows.find((i) => i._id === x.item)?.title,
+          ].join(" "),
+          content: (
+            <article className="record-card">
+              <div className="record-card-heading">
+                <div>
+                  <h3>{person(x.student)}</h3>
+                  <p>{rows.find((i) => i._id === x.item)?.title}</p>
+                </div>
+                <span className="status-chip status-muted">Pending review</span>
+              </div>
+              <div className="submission-answer">
+                <small>Submitted answer</small>
+                <p>{x.answer}</p>
+              </div>
+              {form(
+                "grade",
+                "Save review",
+                { work: x._id, created: x.created.toISOString() },
+                <>
+                  {area("feedback", "Feedback", { defaultValue: x.feedback })}
+                  <label>
+                    Review outcome
+                    <select name="result">
+                      <option value="pass">Pass</option>
+                      <option value="retry">Request revision</option>
+                    </select>
+                  </label>
+                </>,
+              )}
+            </article>
+          ),
+        }))}
+      />
     );
   }
-  if (tab === "Activity")
-    view = (await all("events", {}, { sort: { created: -1 }, limit: 100 })).map(
-      (e) => (
-        <article key={String(e._id)}>
-          {person(e.actor) || "Administrator"} · {e.op} ·{" "}
-          {e.created.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
-          <p>{e.subject}</p>
-        </article>
-      ),
+  if (tab === "Activity") {
+    const events = await all(
+      "events",
+      {},
+      { sort: { created: -1 }, limit: 100 },
     );
-  if (tab === "Support")
     view = (
-      <>
-        {!a &&
-          form("ticket", "Send request", {}, area("text", "How can we help?"))}
-        {(await all("tickets", own, { sort: { created: -1 } })).map((t) => (
-          <article key={t._id}>
-            <small>
-              {person(t.student)} · {date(t.created)}
-            </small>
-            <p>{t.text}</p>
-            {t.reply ? (
-              <b>{t.reply}</b>
-            ) : a ? (
-              form(
-                "reply",
-                "Reply",
-                { ticket: t._id },
-                area("reply", "Response"),
-              )
-            ) : (
-              "Awaiting reply"
-            )}
-          </article>
-        ))}
-      </>
+      <RecordList
+        heading="Recent activity"
+        placeholder="Search activity or user"
+        empty="No activity recorded yet."
+        items={events.map((e) => ({
+          id: String(e._id),
+          search: [person(e.actor) || "Administrator", e.op, e.subject].join(
+            " ",
+          ),
+          content: (
+            <article className="record-card">
+              <div className="record-card-heading">
+                <div>
+                  <h3>{person(e.actor) || "Administrator"}</h3>
+                  <p>{e.op}</p>
+                </div>
+                <span className="record-meta">
+                  {e.created.toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                  })}{" "}
+                  IST
+                </span>
+              </div>
+              {e.subject && <p className="record-meta">{e.subject}</p>}
+            </article>
+          ),
+        }))}
+      />
     );
+  }
+  if (tab === "Support") {
+    const tickets = await all("tickets", own, { sort: { created: -1 } });
+    const supportList = (
+      <RecordList
+        heading={a ? "Support requests" : "My support requests"}
+        placeholder="Search support requests"
+        empty="No support requests yet."
+        items={tickets.map((t) => ({
+          id: t._id,
+          search: [person(t.student), t.text, t.reply].join(" "),
+          content: (
+            <article className="record-card">
+              <div className="record-card-heading">
+                <div>
+                  <h3>{a ? person(t.student) : "Support request"}</h3>
+                  <p>{date(t.created)}</p>
+                </div>
+                <span
+                  className={
+                    "status-chip " +
+                    (t.reply ? "status-success" : "status-muted")
+                  }
+                >
+                  {t.reply ? "Replied" : "Awaiting reply"}
+                </span>
+              </div>
+              <p>{t.text}</p>
+              {t.reply ? (
+                <div className="submission-answer">
+                  <small>Response</small>
+                  <p>{t.reply}</p>
+                </div>
+              ) : a ? (
+                form(
+                  "reply",
+                  "Reply",
+                  { ticket: t._id },
+                  area("reply", "Response"),
+                )
+              ) : null}
+            </article>
+          ),
+        }))}
+      />
+    );
+    view = a ? (
+      supportList
+    ) : (
+      <div className="management-layout">
+        <section className="management-form">
+          <div className="management-form-heading">
+            <span className="stat-icon">
+              <CircleHelp size={20} />
+            </span>
+            <div>
+              <h2>Contact support</h2>
+              <p>Send a message to your administrator.</p>
+            </div>
+          </div>
+          {form("ticket", "Send request", {}, area("text", "How can we help?"))}
+        </section>
+        {supportList}
+      </div>
+    );
+  }
   if (tab === "Account")
     view = (
       <>
@@ -895,51 +1185,27 @@ export default async function Page({ searchParams }) {
     );
   }
   return (
-    <div className={a ? "shell admin-shell" : "shell student-shell"}>
-      <aside>
-        {brand}
-        <nav>
-          {Object.entries(menu).map(([key, Icon]) => (
-            <a
-              className={tab === key ? "active" : ""}
-              aria-current={tab === key ? "page" : undefined}
-              key={key}
-              href={"/?tab=" + key}
-            >
-              <Icon size={18} />
-              {key}
-            </a>
-          ))}
-        </nav>
+    <PortalShell
+      admin={a}
+      tab={tab}
+      name={u.name}
+      lessonPage={tab === "Courses" && Boolean(selected)}
+      signOut={
         <Form
           op="logout"
+          buttonAriaLabel="Sign out"
           label={
             <>
-              <LogOut size={17} />
-              Sign out
+              <LogOut size={17} aria-hidden="true" />
+              <span>Sign out</span>
             </>
           }
           inline
         />
-      </aside>
-      <main
-        className={tab === "Courses" && selected ? "lesson-main" : undefined}
-      >
-        <header
-          className={`portal-header${tab === "Courses" && selected ? " lesson-page-header" : ""}`}
-        >
-          <div className="header-title">
-            <span>{a ? "Admin portal" : "Student portal"}</span>
-            <h2>{tab}</h2>
-          </div>
-          <a href="/?tab=Account">
-            <span>{a ? "Super admin" : u.name}</span>
-            <b>{u.name[0]}</b>
-          </a>
-        </header>
-        {notice}
-        {view}
-      </main>
-    </div>
+      }
+    >
+      {notice}
+      {view}
+    </PortalShell>
   );
 }

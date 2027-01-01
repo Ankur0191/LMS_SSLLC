@@ -80,7 +80,62 @@ async function login(p, admin = false) {
 try {
   await login(a, true);
   await go(a, "Students");
+  await a.getByRole("button", { name: "Collapse sidebar" }).click();
+  await a.getByRole("button", { name: "Expand sidebar" }).waitFor();
+  assert.ok(
+    await a
+      .locator(".portal-sidebar")
+      .evaluate((el) => el.getBoundingClientRect().width <= 80),
+  );
+  await go(a, "Students");
+  await a.getByRole("button", { name: "Expand sidebar" }).waitFor();
+  await a.getByRole("button", { name: "Expand sidebar" }).click();
+  await a.getByRole("button", { name: "Collapse sidebar" }).waitFor();
   await send(a, "Create student", { name: "Student Tester", email, password });
+  const search = a.getByRole("searchbox", {
+    name: "Search students by name or email",
+  });
+  await search.fill("no-such-student");
+  await a.getByText("No matching results. Try another search.").waitFor();
+  assert.equal(await a.locator(".record-card").count(), 0);
+  await a.getByRole("button", { name: "Clear search" }).click();
+  await a
+    .locator(".record-card")
+    .getByText("Student Tester", { exact: true })
+    .waitFor();
+  const adminMobile = await page({
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+    storageState: await a.context().storageState(),
+  });
+  await go(adminMobile, "Students");
+  await adminMobile.getByRole("button", { name: "Open navigation" }).click();
+  const adminDrawer = adminMobile.getByRole("dialog", {
+    name: "Administration menu",
+  });
+  await adminDrawer.waitFor();
+  assert.equal(await adminDrawer.locator("nav a").count(), 10);
+  await adminDrawer
+    .getByRole("link", { name: "Enrollments", exact: true })
+    .click();
+  await adminMobile
+    .getByRole("heading", { name: "Course access", exact: true })
+    .waitFor();
+  assert.ok(
+    await adminMobile.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  );
+  await adminMobile.close();
+  console.log("Admin navigation and student search passed");
+  if (process.env.PREVIEW_DIR) {
+    await mkdir(process.env.PREVIEW_DIR, { recursive: true });
+    await a.setViewportSize({ width: 1440, height: 900 });
+    await a.screenshot({
+      path: join(process.env.PREVIEW_DIR, "SSLLC-Admin-Students.png"),
+    });
+  }
   await go(a, "Courses");
   await send(a, "Create course", {
     title: "Marathi Language Proficiency",
@@ -246,10 +301,21 @@ try {
         Math.abs(box.height - inner.height) < 2,
       "Embedded document fills the iframe",
     );
-    if (width <= 780) {
+    if (width <= 900) {
+      await mobile.getByRole("button", { name: "Open navigation" }).click();
+      const drawer = mobile.getByRole("dialog", { name: "Student menu" });
+      await drawer.waitFor();
+      await mobile.waitForFunction(
+        () =>
+          Math.abs(
+            document
+              .querySelector(".portal-mobile-drawer")
+              .getBoundingClientRect().left,
+          ) < 1,
+      );
+      assert.equal(await drawer.locator("nav a").count(), 6);
       assert.ok(
-        await mobile.evaluate(() => {
-          const nav = document.querySelector(".student-shell nav");
+        await drawer.locator("nav").evaluate((nav) => {
           const viewport = nav.getBoundingClientRect();
           return [...nav.querySelectorAll("a")].every((a) => {
             const r = a.getBoundingClientRect();
@@ -260,24 +326,49 @@ try {
             );
           });
         }),
-        "All student navigation links must fit without clipping",
+        "Drawer links should fit horizontally and remain touch friendly",
+      );
+      await mobile.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+      assert.equal(
+        await mobile
+          .getByRole("button", { name: "Open navigation" })
+          .getAttribute("aria-expanded"),
+        "false",
+      );
+      assert.equal(
+        await mobile.evaluate(
+          () => getComputedStyle(document.documentElement).scrollbarWidth,
+        ),
+        "none",
       );
       assert.ok(
-        await mobile
-          .getByRole("button", { name: "Mark complete" })
-          .evaluate((el) => {
-            const r = el.getBoundingClientRect();
-            return (
-              r.height >= 44 &&
-              Math.abs(
-                r.width -
-                  el.closest(".completion-action").getBoundingClientRect()
-                    .width,
-              ) < 1
-            );
-          }),
-        "Completion button must fill its row and be touch-friendly",
+        await mobile.evaluate(async () => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          await new Promise((r) => requestAnimationFrame(r));
+          const scrolled = window.scrollY > 0;
+          window.scrollTo(0, 0);
+          return scrolled;
+        }),
+        "Scrollbar hidden but page remains scrollable",
       );
+      if (width <= 780)
+        assert.ok(
+          await mobile
+            .getByRole("button", { name: "Mark complete" })
+            .evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.height >= 44 &&
+                Math.abs(
+                  r.width -
+                    el.closest(".completion-action").getBoundingClientRect()
+                      .width,
+                ) < 1
+              );
+            }),
+          "Completion button must fill its row and be touch-friendly",
+        );
     }
     console.log(
       "Player viewport",
@@ -292,6 +383,22 @@ try {
       path: join(out, "SSLLC-Mobile-Lecture-Layout.png"),
       fullPage: true,
     });
+  if (out) {
+    await mobile.getByRole("button", { name: "Open navigation" }).click();
+    await mobile.waitForFunction(
+      () =>
+        Math.abs(
+          document
+            .querySelector(".portal-mobile-drawer")
+            .getBoundingClientRect().left,
+        ) < 1,
+    );
+    await mobile.screenshot({
+      path: join(out, "SSLLC-Mobile-Menu.png"),
+      animations: "disabled",
+    });
+    await mobile.getByRole("button", { name: "Close navigation" }).click();
+  }
   await mobile.close();
   await send(b, "Mark complete");
   assert.equal(await b.locator(".curriculum a[aria-current=page]").count(), 1);
