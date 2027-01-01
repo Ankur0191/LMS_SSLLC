@@ -881,3 +881,139 @@ html:has(.portal-mobile-drawer[open]) {
 .portal-shell .submission-answer p {
   margin: 5px 0 0;
 }
+.busy-ring {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: busy-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+button[aria-busy="true"] {
+  cursor: wait;
+  opacity: 0.85;
+}
+.busy-text[role="status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.route-progress,
+body:has(button[aria-busy="true"])::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 9999;
+  background: linear-gradient(90deg, #3154bf, #58a7ff);
+  pointer-events: none;
+  transform-origin: left;
+  animation: route-fill 9s ease-out forwards;
+}
+.page-wait {
+  min-height: 80dvh;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: #3154bf;
+  background: transparent;
+}
+.thumbnail {
+  background: linear-gradient(100deg, #e5ebf5 30%, #f8faff 50%, #e5ebf5 70%);
+  background-size: 260% 100%;
+  animation: preview-load 1.4s linear infinite;
+}
+.thumbnail:has(img),
+.thumbnail:has(.thumbnail-fallback) {
+  animation-iteration-count: 3;
+}
+.lecture-poster {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: #10182a;
+  border-radius: 0;
+}
+.lecture-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lecture-poster span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 60px;
+  height: 60px;
+  background: #122145dd;
+  color: white;
+  border: 2px solid #ffffffbb;
+  border-radius: 50%;
+  padding-left: 3px;
+}
+.lecture-poster:hover span {
+  background: #294db5;
+}
+.player-tools,
+.player-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.player-tools {
+  justify-content: space-between;
+  color: #56667d;
+  padding-top: 6px;
+}
+.player-tools button {
+  background: #f1f5ff;
+  color: #294db5;
+  padding: 9px;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+@keyframes route-fill {
+  from {
+    transform: scaleX(0.08);
+  }
+  15% {
+    transform: scaleX(0.65);
+  }
+  to {
+    transform: scaleX(0.96);
+  }
+}
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes preview-load {
+  to {
+    background-position: -260% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .busy-ring,
+  .route-progress,
+  .thumbnail,
+  body:has(button[aria-busy="true"])::before {
+    animation: none;
+  }
+}

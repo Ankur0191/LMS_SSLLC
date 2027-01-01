@@ -1,3 +1,4 @@
+import { NavigationFeedback } from "./feedback";
 import "./style.css";
 import "./portal.css";
 export const metadata = {
@@ -7,7 +8,10 @@ export const metadata = {
 export default function Root({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <NavigationFeedback />
+        {children}
+      </body>
     </html>
   );
 }

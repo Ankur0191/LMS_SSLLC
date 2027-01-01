@@ -1,3 +1,4 @@
+import { Submit } from "./feedback";
 import {
   BookOpen,
   GraduationCap,
@@ -74,9 +75,9 @@ function Form({
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       {children}
-      <button aria-label={buttonAriaLabel} title={buttonAriaLabel}>
+      <Submit op={op} label={buttonAriaLabel}>
         {label}
-      </button>
+      </Submit>
     </form>
   );
 }

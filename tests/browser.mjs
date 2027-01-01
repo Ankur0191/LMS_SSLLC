@@ -250,10 +250,11 @@ try {
     .getByText("Marathi essay writing · Part 1", { exact: true })
     .click();
   const lectureURL = b.url();
-  assert.equal(await b.locator("iframe").count(), 1);
+  await b.getByRole("button", { name: "Play lecture" }).click();
+  await b.locator("iframe").waitFor();
   assert.equal(
     await b.locator("iframe").getAttribute("src"),
-    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M?rel=0&playsinline=1",
+    "https://www.youtube-nocookie.com/embed/cm40LWuwu9M?rel=0&playsinline=1&autoplay=1",
   );
   // Test fresh mobile navigation, touch layout, and orientation changes.
   const mobile = await page({
@@ -264,6 +265,13 @@ try {
     storageState: await b.context().storageState(),
   });
   await mobile.goto(lectureURL);
+  const poster = mobile.getByRole("button", { name: "Play lecture" });
+  await poster.waitFor();
+  assert.equal(await mobile.locator("iframe").count(), 0);
+  await poster.tap();
+  await mobile.locator("iframe").waitFor();
+  await mobile.getByRole("button", { name: "Reload player" }).tap();
+  await mobile.locator("iframe").waitFor();
   for (const [width, height] of [
     [320, 640],
     [360, 800],
@@ -330,6 +338,7 @@ try {
       );
       await mobile.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
+      await mobile.locator(".hamburger[aria-expanded=false]").waitFor();
       assert.equal(
         await mobile
           .getByRole("button", { name: "Open navigation" })
