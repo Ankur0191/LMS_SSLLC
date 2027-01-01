@@ -1,5 +1,6 @@
 import { Submit } from "./feedback";
 import {
+  Bell,
   BookOpen,
   GraduationCap,
   LayoutGrid,
@@ -118,14 +119,7 @@ export default async function Page({ searchParams }) {
           </div>
           <footer>Need access? Contact your SSLLC administrator.</footer>
         </section>
-        <div className="art">
-          <div className="orbit" />
-          <div className="book">
-            <i />
-            <i />
-            <i />
-          </div>
-        </div>
+        <div className="art"></div>
       </div>
     );
   const d = await db(),
@@ -275,7 +269,6 @@ export default async function Page({ searchParams }) {
       </a>
     );
   });
-  const cards = <div className="grid">{courseCards}</div>;
   const link = (i, sequence) => {
     const isCurrent = selected?._id === i._id;
     const status = result(i);
@@ -322,6 +315,17 @@ export default async function Page({ searchParams }) {
       {},
       { sort: { created: -1 }, limit: 10 },
     );
+    const nextLesson = !a && rows.find((i) => !result(i)?.passed);
+    const due =
+      !a && rows.filter((i) => i.kind !== "Lecture" && !result(i)?.passed);
+    const [reviews, requests] = a
+      ? await Promise.all([
+          d
+            .collection("work")
+            .countDocuments({ answer: { $exists: true }, passed: false }),
+          d.collection("tickets").countDocuments({ reply: { $exists: false } }),
+        ])
+      : [0, 0];
     const stats = a
       ? {
           Students: students.length,
@@ -330,49 +334,62 @@ export default async function Page({ searchParams }) {
         }
       : {
           Courses: courses.length,
-          Completed: rows.filter((i) => result(i)?.passed).length,
+          "Items completed": rows.filter((i) => result(i)?.passed).length,
           "Pending assessments": rows.filter(
             (i) => i.kind !== "Lecture" && !result(i)?.passed,
           ).length,
         };
     view = (
       <>
-        <div className="welcome-row">
+        <section className="welcome-row">
           <div>
+            <small>
+              {new Intl.DateTimeFormat("en-IN", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                timeZone: "Asia/Kolkata",
+              }).format(new Date())}
+            </small>
             <h1>Welcome, {u.name.split(" ")[0]}</h1>
             <p>
               {a
-                ? "Manage your academy and student access."
-                : "Pick up where you left off."}
+                ? reviews === 1
+                  ? "1 assignment awaits review."
+                  : reviews + " assignments awaiting review."
+                : nextLesson
+                  ? "Up next · " + nextLesson.title
+                  : courses.length
+                    ? "You’re up to date."
+                    : "Your courses will appear here once enrolled."}
             </p>
-          </div>
-          <div className="welcome-actions">
-            {a ? (
-              <>
-                <a className="secondary-link" href="/?tab=Students">
-                  <Users size={17} /> Students
+            <div className="welcome-actions">
+              {a ? (
+                <>
+                  <a className="primary-link" href="/?tab=Courses">
+                    <BookOpen size={17} /> Manage courses
+                  </a>
+                  <a className="secondary-link" href="/?tab=Students">
+                    <Users size={17} /> Students
+                  </a>
+                </>
+              ) : nextLesson ? (
+                <a className="primary-link" href={itemHref(nextLesson)}>
+                  <Play size={15} fill="currentColor" />{" "}
+                  {results.length ? "Continue learning" : "Start learning"}
                 </a>
-                <a className="primary-link" href="/?tab=Courses">
-                  <Plus size={17} /> Manage courses
+              ) : (
+                <a
+                  className="primary-link"
+                  href={courses.length ? "/?tab=Courses" : "/?tab=Support"}
+                >
+                  {courses.length ? "My courses" : "Contact support"}
+                  <ChevronRight size={16} />
                 </a>
-              </>
-            ) : courses.length > 0 ? (
-              <a
-                className="primary-link"
-                href={
-                  rows.find((i) => !result(i)?.passed)
-                    ? itemHref(rows.find((i) => !result(i)?.passed))
-                    : "/?tab=Courses"
-                }
-              >
-                <Play size={16} />{" "}
-                {rows.some((i) => !result(i)?.passed)
-                  ? "Continue learning"
-                  : "My courses"}
-              </a>
-            ) : null}
+              )}
+            </div>
           </div>
-        </div>
+        </section>
         <div className="dashboard-stats">
           {Object.entries(stats).map(([k, v], index) => {
             const MetricIcon = (
@@ -381,7 +398,16 @@ export default async function Page({ searchParams }) {
                 : [BookOpen, CheckCircle2, ClipboardCheck]
             )[index];
             return (
-              <article className="stat-card" key={k}>
+              <a
+                className="stat-card"
+                key={k}
+                href={
+                  "/?tab=" +
+                  (a
+                    ? ["Students", "Courses", "Enrollments"]
+                    : ["Courses", "Courses", "Assessments"])[index]
+                }
+              >
                 <div className="stat-icon">
                   <MetricIcon size={20} />
                 </div>
@@ -389,44 +415,91 @@ export default async function Page({ searchParams }) {
                   <small>{k}</small>
                   <b>{v}</b>
                 </div>
-              </article>
+                <ChevronRight size={16} />
+              </a>
             );
           })}
         </div>
-        <div className="section-heading">
-          <h2>{a ? "Your courses" : "My courses"}</h2>
-          {courses.length > 0 && (
-            <a href="/?tab=Courses">
-              View all <ChevronRight size={15} />
-            </a>
-          )}
-        </div>
-        {courses.length ? (
-          cards
-        ) : (
-          <Empty>
-            {a ? (
-              <a href="/?tab=Courses">Create your first course ↗</a>
+        <div className="home-layout">
+          <section className="home-courses">
+            <div className="section-heading">
+              <h2>{a ? "Your courses" : "My courses"}</h2>
+              {courses.length > 0 && (
+                <a href="/?tab=Courses">
+                  View all <ChevronRight size={15} />
+                </a>
+              )}
+            </div>
+            {courses.length ? (
+              <div className="grid">{courseCards.slice(0, 4)}</div>
             ) : (
-              "No active enrollments. Contact your administrator."
+              <Empty>
+                {a ? (
+                  <a href="/?tab=Courses">Create your first course ↗</a>
+                ) : (
+                  "No active enrollments. Contact your administrator."
+                )}
+              </Empty>
             )}
-          </Empty>
-        )}
-        <h2>Announcements</h2>
-        {a &&
-          form(
-            "announce",
-            "Publish",
-            {},
-            area("text", "Message to all students"),
-          )}
-        {!news.length && !a && <Empty>No announcements yet.</Empty>}
-        {news.map((n) => (
-          <article key={String(n._id)}>
-            <small>{date(n.created)}</small>
-            <p>{n.text}</p>
-          </article>
-        ))}
+          </section>
+          <div className="home-rail">
+            <section className="desk">
+              <h2>{a ? "Needs attention" : "Assessments"}</h2>
+              {a ? (
+                <>
+                  <a href="/?tab=Review">
+                    <ClipboardCheck size={17} />
+                    Assignment reviews<strong>{reviews}</strong>
+                  </a>
+                  <a href="/?tab=Support">
+                    <CircleHelp size={17} />
+                    Unanswered requests<strong>{requests}</strong>
+                  </a>
+                </>
+              ) : due.length ? (
+                <>
+                  {due.slice(0, 3).map((i) => (
+                    <a key={i._id} href={itemHref(i)}>
+                      <ClipboardCheck size={17} />
+                      <span>
+                        {i.title}
+                        <small>
+                          {i.kind} · {title(i.course)}
+                        </small>
+                      </span>
+                      <ChevronRight size={15} />
+                    </a>
+                  ))}
+                  <a href="/?tab=Assessments">
+                    All assessments <ChevronRight size={15} />
+                  </a>
+                </>
+              ) : (
+                <p>No pending assessments.</p>
+              )}
+            </section>
+            <section className="desk announcements">
+              <h2>
+                <Bell size={17} />
+                Announcements
+              </h2>
+              {a &&
+                form(
+                  "announce",
+                  "Publish",
+                  {},
+                  area("text", "Message to all students"),
+                )}
+              {!news.length && !a && <p>No announcements yet.</p>}
+              {news.map((n) => (
+                <article key={String(n._id)}>
+                  <small>{date(n.created)}</small>
+                  <p>{n.text}</p>
+                </article>
+              ))}
+            </section>
+          </div>
+        </div>
       </>
     );
   }

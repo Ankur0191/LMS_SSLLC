@@ -78,7 +78,18 @@ async function login(p, admin = false) {
   await p.getByText("Welcome,", { exact: false }).waitFor();
 }
 try {
+  if (process.env.PREVIEW_DIR) {
+    await mkdir(process.env.PREVIEW_DIR, { recursive: true });
+    await a.goto(root);
+    await a.screenshot({ path: join(process.env.PREVIEW_DIR, "login.png") });
+  }
   await login(a, true);
+  assert.equal(
+    await a.locator(".desk a").first().getAttribute("href"),
+    "/?tab=Review",
+  );
+  if (process.env.PREVIEW_DIR)
+    await a.screenshot({ path: join(process.env.PREVIEW_DIR, "admin.png") });
   await go(a, "Students");
   await a.getByRole("button", { name: "Collapse sidebar" }).click();
   await a.getByRole("button", { name: "Expand sidebar" }).waitFor();
@@ -210,6 +221,21 @@ try {
     ),
   );
   const out = process.env.PREVIEW_DIR;
+  assert.equal(
+    await b.locator(".home-rail .desk").first().locator("a").count(),
+    3,
+  );
+  for (const width of [320, 390, 1024, 1440]) {
+    await b.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await b.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "Dashboard overflow at " + width,
+    );
+    if (out && width === 390)
+      await b.screenshot({ path: join(out, "dashboard.png"), fullPage: true });
+  }
   if (out) {
     await mkdir(out, { recursive: true });
     await b.setViewportSize({ width: 1440, height: 900 });

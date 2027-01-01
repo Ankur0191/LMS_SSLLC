@@ -1,6 +1,9 @@
 import { NavigationFeedback } from "./feedback";
 import "./style.css";
 import "./portal.css";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/fraunces";
+import "./academy.css";
 export const metadata = {
   title: "SSLLC · Learning portal",
   robots: { index: false, follow: false },

@@ -1,0 +1,674 @@
+:root {
+  --forest: #113d35;
+  --gold: #f7cd83;
+  --paper: #f7f6f1;
+  --portal-bg: var(--paper);
+  --portal-border: #e2e3da;
+  --portal-ink: #192f2b;
+  --portal-muted: #586c66;
+  --portal-accent: #126452;
+  --accent: var(--portal-accent);
+  --line: var(--portal-border);
+  --ink: var(--portal-ink);
+  --muted: var(--portal-muted);
+  --accent-soft: #e6f2ea;
+  --display: "Fraunces Variable", Georgia, serif;
+}
+body {
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  background: var(--paper);
+}
+h1,
+.portal-page-header .header-title h2,
+.login .brand,
+.portal-brand-word {
+  font-family: var(--display);
+  font-weight: 540;
+  letter-spacing: -0.035em;
+}
+.portal-page-header .header-title h2 {
+  font-size: 26px;
+}
+.portal-page-header .header-title > span,
+.login small {
+  color: #577169;
+  text-transform: uppercase;
+  font:
+    650 10px "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0.12em;
+}
+.portal-shell .portal-page-header {
+  min-height: 76px;
+  padding: 12px 0;
+}
+.portal-shell .portal-main,
+.portal-content {
+  gap: 22px;
+}
+p,
+footer,
+small {
+  color: var(--muted);
+}
+a,
+summary,
+.login .brand,
+.brand svg {
+  color: var(--accent);
+}
+a:hover,
+summary:hover {
+  color: #0a4136;
+}
+button,
+.primary-link,
+.completion-action button {
+  background: var(--accent);
+  font-weight: 650;
+}
+button:hover,
+.primary-link:hover,
+.completion-action button:hover {
+  background: #0b493d;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline-color: #cd913d;
+}
+.portal-shell .portal-sidebar,
+.portal-mobile-drawer,
+.portal-mobile-topbar {
+  background: #102f2b;
+  color: white;
+  border-color: #1d423a;
+}
+.portal-sidebar-top,
+.portal-sidebar-footer,
+.portal-nav-group {
+  border-color: #ffffff1c;
+}
+.portal-brand,
+.portal-brand:hover,
+.portal-identity-copy strong {
+  color: #fffaf0;
+}
+.portal-brand-word {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.portal-brand-word small,
+.portal-identity-copy small {
+  font-family: "DM Sans Variable", sans-serif;
+  color: #afc7bd;
+}
+.portal-brand-icon,
+.portal-mobile-topbar .portal-brand-icon {
+  color: var(--gold);
+  background: #ffffff0b;
+  border-color: #ffffff24;
+}
+.portal-nav-label {
+  color: #98b7aa;
+  letter-spacing: 0.13em;
+}
+.portal-shell .portal-nav .portal-nav-link {
+  color: #d5e2dd;
+  font-size: 14px;
+  font-weight: 500;
+}
+.portal-shell .portal-nav .portal-nav-link:hover,
+.portal-identity:hover {
+  background: #ffffff0e;
+  color: white;
+}
+.portal-shell .portal-nav .portal-nav-link.selected {
+  color: #ffdfa1;
+  background: #285048;
+  border-color: #386057;
+}
+.portal-identity,
+.portal-sidebar-top .icon-button,
+.portal-mobile-topbar .hamburger,
+.portal-shell .portal-sidebar-footer form.inline button {
+  color: #eaf0e7;
+  background: #ffffff06;
+  border-color: #ffffff24;
+}
+.portal-sidebar-top .icon-button:hover,
+.portal-mobile-topbar .hamburger:hover {
+  background: #ffffff18;
+}
+.portal-avatar {
+  color: #694512;
+  background: #ffe1a8;
+  border-color: #f8d395;
+}
+.portal-page-header .header-account {
+  background: transparent;
+  border: 0;
+  font-size: 14px;
+}
+.portal-shell .welcome-row,
+.login .art {
+  background:
+    linear-gradient(90deg, #0d332efc, #133c36db 33%, #0b302700 72%),
+    url("/ridgeline.webp") center 48% / cover;
+  isolation: auto;
+  color: white;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.portal-shell .welcome-row {
+  padding: 30px clamp(24px, 3vw, 50px);
+  min-height: 225px;
+}
+.welcome-row > div {
+  max-width: 65%;
+}
+.welcome-row small {
+  color: #ffdfa3;
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+  font-size: 11px;
+}
+.portal-shell .welcome-row h1 {
+  font-size: clamp(30px, 3.2vw, 49px);
+  margin: 7px 0 4px;
+  line-height: 1.14;
+}
+.welcome-row p {
+  color: #e4eee8;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.welcome-actions {
+  margin-top: 22px;
+}
+.welcome-actions .primary-link {
+  background: var(--gold);
+  color: #18382e;
+  padding: 11px 18px;
+}
+.welcome-actions .primary-link:hover {
+  background: #ffe3ab;
+}
+.welcome-actions .secondary-link {
+  background: #153d35b0;
+  border-color: #ffffff64;
+  color: white;
+}
+.welcome-actions .secondary-link:hover {
+  background: var(--forest);
+}
+.portal-shell .stat-card,
+.desk,
+.portal-shell .course-card,
+.portal-shell .record-list,
+.portal-shell .management-form,
+.portal-shell .lesson-detail,
+.portal-shell .curriculum,
+.course-intro,
+.course-builder {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow:
+    0 3px 8px #172d2505,
+    0 1px 2px #172d2504;
+  background: white;
+  min-width: 0;
+}
+.portal-shell .stat-card {
+  color: var(--ink);
+  padding: 17px 20px;
+  gap: 14px;
+  transition: border-color 0.2s;
+}
+.portal-shell .stat-card:hover,
+.portal-shell .course-card:hover,
+.portal-shell .records-stack a.lesson-link:hover {
+  border-color: #97bcae;
+}
+.stat-card > svg {
+  margin-left: auto;
+  color: #73857e;
+  flex-shrink: 0;
+}
+.stat-icon,
+.assessment-icon {
+  background: #dfefe5;
+  color: #18634d;
+}
+.stat-card:nth-child(2) .stat-icon {
+  background: #ffefd2;
+  color: #975c12;
+}
+.stat-card:nth-child(3) .stat-icon {
+  background: #f9e6dc;
+  color: #ac513d;
+}
+.stat-card small {
+  font-weight: 550;
+  font-size: 13px;
+}
+.stat-card b {
+  font-size: 29px;
+  font-weight: 650;
+}
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 31%);
+  align-items: start;
+  gap: 22px;
+}
+.home-courses,
+.home-rail {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.home-courses .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+  gap: 16px;
+}
+.portal-shell .home-courses .section-heading h2,
+.desk h2 {
+  font: 540 23px var(--display);
+  letter-spacing: -0.025em;
+}
+.desk {
+  padding: 19px;
+}
+.desk h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+.desk h2 svg,
+.desk > a > svg:first-child {
+  color: var(--accent);
+}
+.desk > a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 620;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.desk > a:last-child {
+  padding-bottom: 2px;
+}
+.desk > a:hover {
+  color: var(--accent);
+}
+.desk > a svg {
+  flex-shrink: 0;
+}
+.desk > a strong,
+.desk > a svg:last-child {
+  margin-left: auto;
+}
+.desk > a strong {
+  padding: 2px 8px;
+  background: #f9eed7;
+  border-radius: 7px;
+  color: #83530f;
+}
+.desk small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+  font-size: 12px;
+}
+.desk p {
+  font-size: 13px;
+}
+.desk form,
+.desk article {
+  padding: 14px 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.desk form button {
+  width: 100%;
+}
+.course-card .course-cta {
+  color: var(--accent);
+}
+.course-card h3 {
+  font-size: 18px;
+}
+.course-card .course-description {
+  font-size: 13px;
+}
+.course-card .thumbnail {
+  width: 100%;
+}
+progress::-webkit-progress-value {
+  background: #218166;
+}
+progress::-moz-progress-bar {
+  background: #218166;
+}
+.portal-shell .lesson-link.current-lesson {
+  background: #eaf5ee;
+  border-color: #a7cebc;
+}
+.lesson-arrow,
+.module-group > h3 {
+  color: #49655e;
+}
+.portal-shell .record-actions button,
+.inline button,
+.player-tools button {
+  background: #e9f3ed;
+  border-color: #cee3d5;
+  color: #185948;
+}
+.inline button:hover,
+.player-tools button:hover {
+  background: #cde6da;
+  color: #0f4434;
+}
+.portal-shell .record-actions form:first-child button {
+  color: #904735;
+  background: #fff2ec;
+  border-color: #f3d8ce;
+}
+.record-search,
+.record-count,
+.course-builder .add > details,
+.submission-answer,
+.url-preview {
+  background: #f8f9f6;
+  border-color: #dce3da;
+}
+.record-search:focus-within {
+  border-color: #7fa99a;
+  box-shadow: 0 0 0 3px #ecf5f0;
+}
+input,
+textarea,
+select,
+fieldset,
+.record-details,
+details,
+.line,
+form,
+article {
+  border-color: #dbe1d9;
+}
+.portal-shell .management-form-heading h2,
+.record-list .section-heading h2 {
+  font: 540 20px var(--display);
+}
+.portal-shell .records-stack .record-card,
+.portal-shell .records-stack .lesson-link {
+  padding: 17px;
+  border-radius: 12px;
+}
+.record-card-heading h3 {
+  font-size: 16px;
+}
+.portal-shell .record-card-heading p {
+  font-size: 14px;
+}
+.portal-shell .revenue-summary {
+  background: #143f37;
+  color: #fff;
+}
+.revenue-summary small,
+.portal-shell .revenue-summary p {
+  color: #cbe4d7;
+}
+.revenue-summary .stat-icon {
+  color: var(--gold);
+  background: #ffffff14;
+}
+.route-progress,
+body:has(button[aria-busy="true"])::before {
+  background: linear-gradient(90deg, #218166, #ffca79);
+}
+.login {
+  background: #faf9f5;
+  padding: 24px;
+}
+.login .art {
+  background:
+    linear-gradient(0deg, #0c322a6e, transparent 48%),
+    url("/ridgeline.webp") 71% 50% / cover;
+  border-radius: 25px;
+}
+.login .brand {
+  font-size: 29px;
+  gap: 9px;
+}
+.login .brand svg {
+  background: var(--forest);
+  color: var(--gold);
+  border-radius: 11px;
+  width: 45px;
+  height: 45px;
+  padding: 7px;
+}
+.login h1 {
+  font-size: clamp(36px, 4vw, 51px);
+  line-height: 1.12;
+  margin: 12px 0;
+}
+.login section {
+  padding: 4vh 0;
+}
+.login form {
+  background: transparent;
+  gap: 20px;
+}
+.login input,
+.login button {
+  padding: 14px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+.login button {
+  min-height: 50px;
+}
+@media (max-width: 1130px) {
+  .home-layout {
+    grid-template-columns: 1fr;
+  }
+  .home-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .portal-shell .stat-card {
+    padding: 14px;
+    gap: 9px;
+  }
+  .stat-card > svg {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .portal-shell .welcome-row {
+    padding: 22px;
+  }
+  .welcome-row > div {
+    max-width: 80%;
+  }
+  .welcome-actions {
+    width: fit-content;
+  }
+  .welcome-actions > a {
+    flex: auto;
+  }
+  .portal-shell .portal-page-header {
+    min-height: 58px;
+  }
+  .portal-shell .stat-card {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .stat-card > div:last-of-type {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .stat-card small {
+    line-height: 1.25;
+  }
+  .portal-shell .portal-content {
+    gap: 14px;
+  }
+  .home-layout,
+  .home-courses {
+    gap: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .home-rail {
+    grid-template-columns: 1fr;
+  }
+  .portal-shell .welcome-row {
+    background:
+      linear-gradient(0deg, #0a302afc 0%, #103931ce 53%, transparent 95%),
+      url("/ridgeline.webp") 61% 50% / cover;
+    min-height: 250px;
+    align-items: flex-end;
+    padding: 64px 18px 18px;
+  }
+  .welcome-row > div {
+    max-width: 100%;
+    width: 100%;
+  }
+  .welcome-row p {
+    font-size: 14px;
+  }
+  .welcome-actions {
+    margin-top: 15px;
+    width: 100%;
+  }
+  .welcome-actions > a {
+    font-size: 13px;
+    padding: 10px 12px;
+    flex: auto;
+  }
+  .portal-shell .stat-card {
+    padding: 11px 9px;
+    border-radius: 13px;
+  }
+  .portal-shell .stat-card small {
+    font-size: 11px;
+  }
+  .portal-shell .stat-card b {
+    font-size: 24px;
+  }
+  .portal-shell .dashboard-stats {
+    gap: 7px;
+  }
+  .portal-page-header .header-title > span {
+    display: none;
+  }
+  .portal-shell .portal-page-header {
+    padding: 12px 0 0;
+    border: 0;
+    min-height: 0;
+  }
+  .portal-shell .portal-page-header .header-title h2 {
+    font-size: 25px;
+  }
+  .portal-shell .lesson-main {
+    padding-top: 14px;
+  }
+  .login {
+    padding: 0;
+  }
+  .login section {
+    min-height: 100svh;
+    height: auto;
+    padding: 26px 22px 30px;
+    width: 100%;
+    gap: 30px;
+    border-top: 6px solid var(--forest);
+  }
+  .login section:before {
+    content: "";
+    display: block;
+    height: 125px;
+    border-radius: 15px;
+    background: url("/ridgeline.webp") center 50% / cover;
+    order: 0;
+  }
+  .login section > .brand {
+    order: -1;
+  }
+  .login footer {
+    margin-top: auto;
+  }
+  .login section > div {
+    margin: auto 0;
+  }
+  .login form {
+    margin-top: 24px;
+  }
+  .portal-shell .stat-card .stat-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .portal-shell .stat-card .stat-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+.portal-shell .portal-sidebar-footer form.inline {
+  background: transparent;
+}
+.portal-shell .portal-sidebar-footer form.inline button:hover {
+  color: #ffe0a8;
+  background: #ffffff14;
+  border-color: #ffffff30;
+}
+.home-courses {
+  container-type: inline-size;
+}
+@container (min-width:560px) {
+  .home-courses .course-card:only-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    align-items: center;
+  }
+  .home-courses .course-card:only-child .thumbnail {
+    border-radius: 10px;
+    margin-left: 16px;
+    width: calc(100% - 16px);
+  }
+}
+@media (max-width: 620px) {
+  .portal-shell .welcome-row {
+    background-image:
+      linear-gradient(
+        0deg,
+        #0b332efa 0%,
+        #103932dd 50%,
+        #10393266 70%,
+        transparent 94%
+      ),
+      url("/ridgeline.webp");
+  }
+  .welcome-row small {
+    text-shadow: 0 1px 4px #102e25;
+  }
+}
