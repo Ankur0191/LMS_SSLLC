@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { current } from "../../../lib/session";
 import { db } from "../../../lib/store.mjs";
 import { allowed } from "../../../lib/rules.mjs";
@@ -52,8 +53,23 @@ export async function GET(_request, { params }) {
     const bytes = await upstream.arrayBuffer();
     if (bytes.byteLength > 512 * 1024 || bytes.byteLength === 0)
       return deny(404);
+    const tag =
+      '"' +
+      createHash("sha256")
+        .update(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes)
+        .digest("base64url") +
+      '"';
+    const headers = {
+      ...privateHeaders,
+      "Cache-Control": "private, no-cache, must-revalidate",
+      Vary: "Cookie",
+      ETag: tag,
+      "Content-Type": "image/jpeg",
+    };
+    if (_request.headers.get("if-none-match") === tag)
+      return new Response(null, { status: 304, headers });
     return new Response(bytes, {
-      headers: { ...privateHeaders, "Content-Type": "image/jpeg" },
+      headers,
     });
   } catch {
     return deny(502);

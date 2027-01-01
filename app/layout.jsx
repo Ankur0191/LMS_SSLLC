@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import { NavigationFeedback } from "./feedback";
 import "./style.css";
 import "./portal.css";
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/fraunces";
+
 import "./academy.css";
 export const metadata = {
   title: "SSLLC · Learning portal",
@@ -12,7 +13,9 @@ export default function Root({ children }) {
   return (
     <html lang="en">
       <body>
-        <NavigationFeedback />
+        <Suspense fallback={null}>
+          <NavigationFeedback />
+        </Suspense>
         {children}
       </body>
     </html>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { visibleCatalog } from "../lib/catalog";
 import { Submit } from "./feedback";
 import {
   Bell,
@@ -119,7 +121,13 @@ export default async function Page({ searchParams }) {
           </div>
           <footer>Need access? Contact your SSLLC administrator.</footer>
         </section>
-        <div className="art"></div>
+        <div className="art" aria-hidden="true">
+          <div className="book">
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
       </div>
     );
   const d = await db(),
@@ -157,19 +165,7 @@ export default async function Page({ searchParams }) {
     all("work", own, { projection: { answer: 0 } }),
   ]);
   const active = grants.filter((g) => allowed(g));
-  const courses = await all(
-    "courses",
-    a ? {} : { _id: { $in: active.map((g) => g.course) } },
-    { sort: { created: -1 } },
-  );
-  const rows = await all(
-    "items",
-    { course: { $in: courses.map((x) => x._id) } },
-    {
-      projection: { title: 1, module: 1, course: 1, kind: 1 },
-      sort: { created: 1 },
-    },
-  );
+  const { courses, rows } = await visibleCatalog(a, active);
   const course = courses.find((x) => x._id === q.course);
   const items = rows.filter((i) => i.course === course?._id);
   const selected = items.find((i) => i._id === q.item);
@@ -212,7 +208,8 @@ export default async function Page({ searchParams }) {
     const done = content.filter((y) => result(y)?.passed).length;
     const enrollment = active.find((g) => g.course === x._id);
     return (
-      <a
+      <Link
+        prefetch={false}
         className="card course-card"
         key={x._id}
         href={"/?tab=Courses&course=" + x._id}
@@ -266,14 +263,15 @@ export default async function Page({ searchParams }) {
             <ArrowUpRight size={16} />
           </div>
         </section>
-      </a>
+      </Link>
     );
   });
   const link = (i, sequence) => {
     const isCurrent = selected?._id === i._id;
     const status = result(i);
     return (
-      <a
+      <Link
+        prefetch={false}
         className={"line lesson-link" + (isCurrent ? " current-lesson" : "")}
         aria-current={isCurrent ? "page" : undefined}
         key={i._id}
@@ -305,7 +303,7 @@ export default async function Page({ searchParams }) {
           ) : null}
         </div>
         <ChevronRight size={16} className="lesson-arrow" aria-hidden="true" />
-      </a>
+      </Link>
     );
   };
   let view;
@@ -366,26 +364,39 @@ export default async function Page({ searchParams }) {
             <div className="welcome-actions">
               {a ? (
                 <>
-                  <a className="primary-link" href="/?tab=Courses">
+                  <Link
+                    prefetch={false}
+                    className="primary-link"
+                    href="/?tab=Courses"
+                  >
                     <BookOpen size={17} /> Manage courses
-                  </a>
-                  <a className="secondary-link" href="/?tab=Students">
+                  </Link>
+                  <Link
+                    prefetch={false}
+                    className="secondary-link"
+                    href="/?tab=Students"
+                  >
                     <Users size={17} /> Students
-                  </a>
+                  </Link>
                 </>
               ) : nextLesson ? (
-                <a className="primary-link" href={itemHref(nextLesson)}>
+                <Link
+                  prefetch={false}
+                  className="primary-link"
+                  href={itemHref(nextLesson)}
+                >
                   <Play size={15} fill="currentColor" />{" "}
                   {results.length ? "Continue learning" : "Start learning"}
-                </a>
+                </Link>
               ) : (
-                <a
+                <Link
+                  prefetch={false}
                   className="primary-link"
                   href={courses.length ? "/?tab=Courses" : "/?tab=Support"}
                 >
                   {courses.length ? "My courses" : "Contact support"}
                   <ChevronRight size={16} />
-                </a>
+                </Link>
               )}
             </div>
           </div>
@@ -398,7 +409,8 @@ export default async function Page({ searchParams }) {
                 : [BookOpen, CheckCircle2, ClipboardCheck]
             )[index];
             return (
-              <a
+              <Link
+                prefetch={false}
                 className="stat-card"
                 key={k}
                 href={
@@ -416,7 +428,7 @@ export default async function Page({ searchParams }) {
                   <b>{v}</b>
                 </div>
                 <ChevronRight size={16} />
-              </a>
+              </Link>
             );
           })}
         </div>
@@ -425,9 +437,9 @@ export default async function Page({ searchParams }) {
             <div className="section-heading">
               <h2>{a ? "Your courses" : "My courses"}</h2>
               {courses.length > 0 && (
-                <a href="/?tab=Courses">
+                <Link prefetch={false} href="/?tab=Courses">
                   View all <ChevronRight size={15} />
-                </a>
+                </Link>
               )}
             </div>
             {courses.length ? (
@@ -435,7 +447,9 @@ export default async function Page({ searchParams }) {
             ) : (
               <Empty>
                 {a ? (
-                  <a href="/?tab=Courses">Create your first course ↗</a>
+                  <Link prefetch={false} href="/?tab=Courses">
+                    Create your first course ↗
+                  </Link>
                 ) : (
                   "No active enrollments. Contact your administrator."
                 )}
@@ -447,19 +461,19 @@ export default async function Page({ searchParams }) {
               <h2>{a ? "Needs attention" : "Assessments"}</h2>
               {a ? (
                 <>
-                  <a href="/?tab=Review">
+                  <Link prefetch={false} href="/?tab=Review">
                     <ClipboardCheck size={17} />
                     Assignment reviews<strong>{reviews}</strong>
-                  </a>
-                  <a href="/?tab=Support">
+                  </Link>
+                  <Link prefetch={false} href="/?tab=Support">
                     <CircleHelp size={17} />
                     Unanswered requests<strong>{requests}</strong>
-                  </a>
+                  </Link>
                 </>
               ) : due.length ? (
                 <>
                   {due.slice(0, 3).map((i) => (
-                    <a key={i._id} href={itemHref(i)}>
+                    <Link prefetch={false} key={i._id} href={itemHref(i)}>
                       <ClipboardCheck size={17} />
                       <span>
                         {i.title}
@@ -468,11 +482,11 @@ export default async function Page({ searchParams }) {
                         </small>
                       </span>
                       <ChevronRight size={15} />
-                    </a>
+                    </Link>
                   ))}
-                  <a href="/?tab=Assessments">
+                  <Link prefetch={false} href="/?tab=Assessments">
                     All assessments <ChevronRight size={15} />
-                  </a>
+                  </Link>
                 </>
               ) : (
                 <p>No pending assessments.</p>
@@ -767,9 +781,9 @@ export default async function Page({ searchParams }) {
     view = (
       <>
         <div className="course-heading">
-          <a className="back-link" href={base}>
+          <Link prefetch={false} className="back-link" href={base}>
             <ChevronLeft size={17} /> All courses
-          </a>
+          </Link>
           <div>
             <h1>{course.title}</h1>
             {!selected && <p>{course.description}</p>}
@@ -826,18 +840,22 @@ export default async function Page({ searchParams }) {
               {items.length > 1 && (
                 <div className="lesson-navigation">
                   {lessonIndex > 0 ? (
-                    <a href={itemHref(items[lessonIndex - 1])}>
+                    <Link
+                      prefetch={false}
+                      href={itemHref(items[lessonIndex - 1])}
+                    >
                       <ChevronLeft size={18} />
                       <div>
                         <small>Previous</small>
                         <strong>{items[lessonIndex - 1].title}</strong>
                       </div>
-                    </a>
+                    </Link>
                   ) : (
                     <span />
                   )}
                   {lessonIndex < items.length - 1 && (
-                    <a
+                    <Link
+                      prefetch={false}
                       className="next-lesson"
                       href={itemHref(items[lessonIndex + 1])}
                     >
@@ -846,7 +864,7 @@ export default async function Page({ searchParams }) {
                         <strong>{items[lessonIndex + 1].title}</strong>
                       </div>
                       <ChevronRight size={18} />
-                    </a>
+                    </Link>
                   )}
                 </div>
               )}
@@ -869,7 +887,8 @@ export default async function Page({ searchParams }) {
                   {!a && <p>{finished} completed</p>}
                 </div>
                 {items.length > 0 && (
-                  <a
+                  <Link
+                    prefetch={false}
                     className="primary-link"
                     href={itemHref(
                       (!a && items.find((i) => !result(i)?.passed)) || items[0],
@@ -883,7 +902,7 @@ export default async function Page({ searchParams }) {
                         : finished === 0
                           ? "Start learning"
                           : "Review course"}
-                  </a>
+                  </Link>
                 )}
               </div>
             </div>
@@ -1248,11 +1267,16 @@ export default async function Page({ searchParams }) {
     const certs = await all("certificates", own);
     view = certs.length ? (
       certs.map((x) => (
-        <a className="line" key={x._id} href={"/verify/" + x._id}>
+        <Link
+          prefetch={false}
+          className="line"
+          key={x._id}
+          href={"/verify/" + x._id}
+        >
           <Award />
           {x.name} · {x.title}
           <span>View certificate ↗</span>
-        </a>
+        </Link>
       ))
     ) : (
       <Empty>No certificates issued yet.</Empty>
@@ -1260,6 +1284,7 @@ export default async function Page({ searchParams }) {
   }
   return (
     <PortalShell
+      key={tab}
       admin={a}
       tab={tab}
       name={u.name}

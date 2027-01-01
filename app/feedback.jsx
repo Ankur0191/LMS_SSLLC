@@ -1,4 +1,5 @@
 "use client";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useEffect, useState } from "react";
 export function Submit({ children, label, op }) {
@@ -37,6 +38,11 @@ export function Submit({ children, label, op }) {
 }
 export function NavigationFeedback() {
   const [busy, setBusy] = useState(false);
+  const path = usePathname(),
+    params = useSearchParams();
+  useEffect(() => {
+    setBusy(false);
+  }, [path, params]);
   useEffect(() => {
     let timer;
     function reset() {
@@ -47,7 +53,7 @@ export function NavigationFeedback() {
       const link = e.target.closest?.("a[href]");
       if (
         !link ||
-        e.defaultPrevented ||
+        link.href === location.href ||
         e.button !== 0 ||
         e.metaKey ||
         e.ctrlKey ||
@@ -63,13 +69,22 @@ export function NavigationFeedback() {
       setBusy(true);
       timer = setTimeout(reset, 15000);
     }
+    function restore(e) {
+      if (e.persisted) location.reload();
+      else reset();
+    }
+    function historyVisit() {
+      location.reload();
+    }
+    window.addEventListener("popstate", historyVisit);
     document.addEventListener("click", start);
-    window.addEventListener("pageshow", reset);
+    window.addEventListener("pageshow", restore);
     window.addEventListener("pagehide", reset);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("click", start);
-      window.removeEventListener("pageshow", reset);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("popstate", historyVisit);
       window.removeEventListener("pagehide", reset);
     };
   }, []);

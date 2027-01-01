@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -58,7 +59,8 @@ export const mobileBoundary = "(max-width: 900px)";
 
 function Brand() {
   return (
-    <a
+    <Link
+      prefetch={false}
       className="portal-brand"
       href="/?tab=Overview"
       aria-label="SSLLC overview"
@@ -69,7 +71,7 @@ function Brand() {
       <span className="portal-brand-word">
         SSLLC<small>Learning portal</small>
       </span>
-    </a>
+    </Link>
   );
 }
 function Navigation({ admin, tab, onNavigate }) {
@@ -85,7 +87,8 @@ function Navigation({ admin, tab, onNavigate }) {
             const Icon = ICONS[key];
             const label = (admin ? adminLabels : labels)[key] || key;
             return (
-              <a
+              <Link
+                prefetch={false}
                 key={key}
                 href={"/?tab=" + key}
                 className={"portal-nav-link" + (tab === key ? " selected" : "")}
@@ -103,7 +106,7 @@ function Navigation({ admin, tab, onNavigate }) {
                     aria-hidden="true"
                   />
                 )}
-              </a>
+              </Link>
             );
           })}
         </div>
@@ -115,7 +118,8 @@ function Navigation({ admin, tab, onNavigate }) {
 function AccountFooter({ admin, name, signOut }) {
   return (
     <div className="portal-sidebar-footer">
-      <a
+      <Link
+        prefetch={false}
         className="portal-identity"
         href="/?tab=Account"
         title="Account"
@@ -128,7 +132,7 @@ function AccountFooter({ admin, name, signOut }) {
           <strong>{name}</strong>
           <small>{admin ? "Super administrator" : "Student"}</small>
         </span>
-      </a>
+      </Link>
       {signOut}
     </div>
   );
@@ -225,13 +229,14 @@ export default function PortalShell({
           <Menu size={24} aria-hidden="true" />
         </button>
         <Brand />
-        <a
+        <Link
+          prefetch={false}
           className="portal-avatar mobile-account"
           href="/?tab=Account"
           aria-label="My account"
         >
           {name.trim()[0]?.toUpperCase() || "U"}
-        </a>
+        </Link>
       </div>
       <dialog
         ref={drawer}
@@ -271,9 +276,9 @@ export default function PortalShell({
         <AccountFooter admin={admin} name={name} signOut={signOut} />
       </dialog>
       <main className={"portal-main" + (lessonPage ? " lesson-main" : "")}>
-        <a href="#page-content" className="skip-link">
+        <Link prefetch={false} href="#page-content" className="skip-link">
           Skip to content
-        </a>
+        </Link>
         <header
           className={
             "portal-header portal-page-header" +
@@ -284,12 +289,16 @@ export default function PortalShell({
             <span>{admin ? "Administration" : "Student portal"}</span>
             <h2>{title}</h2>
           </div>
-          <a className="header-account" href="/?tab=Account">
+          <Link
+            prefetch={false}
+            className="header-account"
+            href="/?tab=Account"
+          >
             <span>{admin ? "Super administrator" : name}</span>
             <span className="portal-avatar">
               {name.trim()[0]?.toUpperCase() || "U"}
             </span>
-          </a>
+          </Link>
         </header>
         <div id="page-content" className="portal-content" tabIndex={-1}>
           {children}

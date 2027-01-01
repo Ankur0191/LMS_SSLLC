@@ -1,4 +1,5 @@
 "use server";
+import { updateTag } from "next/cache";
 import { loginAccount } from "../lib/first-login.mjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -207,6 +208,7 @@ export async function run(op, back, data) {
               description: str(500).parse(f.description),
               created: now,
             });
+            updateTag("ssllc-catalog");
             break;
           case "grant":
           case "revoke": {
@@ -282,6 +284,7 @@ export async function run(op, back, data) {
                 });
             }
             await items.insertOne(row);
+            updateTag("ssllc-catalog");
             break;
           }
           case "grade":

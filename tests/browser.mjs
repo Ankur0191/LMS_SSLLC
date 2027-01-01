@@ -207,10 +207,14 @@ try {
   const thumb = b.locator(".course-card img").first();
   await thumb.waitFor();
   assert.equal(await thumb.getAttribute("src"), thumbnailPath);
-  assert.equal(
-    (await b.request.get(root.slice(0, -1) + thumbnailPath)).status(),
-    200,
-  );
+  const thumbnailURL = root.slice(0, -1) + thumbnailPath;
+  const initial = await b.request.get(thumbnailURL);
+  assert.equal(initial.status(), 200);
+  const etag = initial.headers().etag;
+  assert.ok(etag);
+  const conditional = { headers: { "If-None-Match": etag } };
+  assert.equal((await b.request.get(thumbnailURL, conditional)).status(), 304);
+  assert.equal((await s.request.get(thumbnailURL, conditional)).status(), 403);
   assert.ok(
     !(await b.content()).includes("cm40LWuwu9M"),
     "Course cards must not expose YouTube IDs",
@@ -275,6 +279,7 @@ try {
     .locator(".curriculum")
     .getByText("Marathi essay writing · Part 1", { exact: true })
     .click();
+  await b.waitForURL((url) => url.searchParams.has("item"));
   const lectureURL = b.url();
   await b.getByRole("button", { name: "Play lecture" }).click();
   await b.locator("iframe").waitFor();
@@ -459,6 +464,7 @@ try {
   await b.locator(".line").click();
   await b.getByText("Certificate of completion").waitFor();
   await send(a, "Revoke access");
+  assert.equal((await b.request.get(thumbnailURL, conditional)).status(), 403);
   await b.goto(lectureURL);
   assert.equal(
     (await b.request.get(root.slice(0, -1) + thumbnailPath)).status(),
