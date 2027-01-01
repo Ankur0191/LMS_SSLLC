@@ -1,27 +1,28 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { Play, RotateCw, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Maximize2,
+  Minimize2,
+  Play,
+  RotateCw,
+  ShieldCheck,
+} from "lucide-react";
 import { youtubeEmbedUrl } from "../lib/rules.mjs";
 
 export default function Watch({ item, video, user, title }) {
-  const frame = useRef(null);
-  const [size, setSize] = useState(null);
+  const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
-    const box = frame.current;
-    const measure = () => {
-      const w = box.clientWidth,
-        h = box.clientHeight;
-      if (w >= 200 && h >= 200) setSize({ w, h });
+    if (!expanded) return;
+    const escape = (e) => {
+      if (e.key === "Escape") setExpanded(false);
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [expanded]);
   useEffect(() => {
     if (!attempt || loaded) return;
     const timer = setTimeout(() => setSlow(true), 10000);
@@ -54,14 +55,14 @@ export default function Watch({ item, video, user, title }) {
     };
   }, [item]);
   return (
-    <div className="lecture-media">
-      <div ref={frame} className="player-frame">
-        {!attempt || !size ? (
+    <div className={expanded ? "lecture-media theatre" : "lecture-media"}>
+      <div className="player-frame">
+        {!attempt ? (
           <button
             type="button"
             className="lecture-poster"
             aria-label="Play lecture"
-            disabled={!size}
+
             onClick={start}
           >
             {!missing && (
@@ -79,9 +80,7 @@ export default function Watch({ item, video, user, title }) {
           <iframe
             key={attempt}
             title={title || "Course lecture"}
-            width={size.w}
-            height={size.h}
-            style={{ width: size.w, height: size.h }}
+            width="100%"
             allowFullScreen
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
@@ -100,10 +99,25 @@ export default function Watch({ item, video, user, title }) {
               </>
             ) : slow && !loaded ? (
               "Taking longer than expected."
-            ) : (
-              "Tap play if needed."
-            )}
+            ) : null}
           </span>
+          <button
+            type="button"
+            aria-pressed={expanded}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? (
+              <>
+                <Minimize2 size={16} />
+                Restore
+              </>
+            ) : (
+              <>
+                <Maximize2 size={16} />
+                Expand
+              </>
+            )}
+          </button>
           <button type="button" onClick={start}>
             <RotateCw size={15} />
             Reload player

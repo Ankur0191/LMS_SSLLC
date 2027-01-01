@@ -1017,3 +1017,47 @@ body:has(button[aria-busy="true"])::before {
     animation: none;
   }
 }
+
+.player-tools {
+  flex-wrap: wrap;
+}
+.player-tools .busy-text:empty {
+  display: none;
+}
+.player-tools button {
+  min-height: 44px;
+}
+html:has(.lecture-media.theatre) {
+  overflow: hidden;
+}
+.lecture-media.theatre {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  background: #090e18;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: auto;
+}
+.theatre .player-meta {
+  display: none;
+}
+.theatre .player-frame {
+  flex: 1;
+  min-height: 200px;
+}
+.theatre .player-frame iframe {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.theatre .player-tools {
+  padding: 6px 12px;
+  color: white;
+  justify-content: center;
+}

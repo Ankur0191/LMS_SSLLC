@@ -926,33 +926,22 @@ progress::-moz-progress-bar {
 /* Give mobile browsers an explicit, stable iframe viewport. YouTube requires
    at least 200 × 200 CSS pixels, even when a 16:9 box would be shorter. */
 .player-frame {
-  position: relative;
   width: 100%;
-  min-height: 200px;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 10px;
   background: #0b111c;
 }
-.player-frame iframe {
-  position: absolute;
-  inset: 0;
+.player-frame iframe,
+.player-frame .lecture-poster {
   display: block;
   width: 100%;
-  height: 100%;
-  min-width: 0;
+  height: auto;
+  aspect-ratio: 16 / 9;
   min-height: 200px;
-  aspect-ratio: auto;
   border: 0;
   margin: 0;
-  padding: 0;
 }
-@supports not (aspect-ratio: 16 / 9) {
-  .player-frame::before {
-    content: "";
-    display: block;
-    padding-top: 56.25%;
-  }
+.player-frame .lecture-poster {
+  position: relative;
+  display: grid;
 }
 .player-meta {
   display: flex;

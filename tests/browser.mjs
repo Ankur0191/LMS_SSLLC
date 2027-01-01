@@ -270,6 +270,9 @@ try {
   assert.equal(await mobile.locator("iframe").count(), 0);
   await poster.tap();
   await mobile.locator("iframe").waitFor();
+  await mobile.getByRole("button", { name: "Expand" }).tap();
+  assert.equal((await mobile.locator("iframe").boundingBox()).width, 390);
+  await mobile.getByRole("button", { name: "Restore" }).tap();
   await mobile.getByRole("button", { name: "Reload player" }).tap();
   await mobile.locator("iframe").waitFor();
   for (const [width, height] of [
